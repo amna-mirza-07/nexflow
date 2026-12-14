@@ -4,6 +4,8 @@ import secrets
 import smtplib
 from typing import Any
 
+from flask import g, has_request_context
+
 from app.config import parse_cors_origins
 from app.customers.service import (
     CrmConflictError,
@@ -168,14 +170,28 @@ class TeamService:
         requested_actor_name: str | None = None,
         auth_header: str | None = None,
     ) -> "TeamService":
-        cls.verify_request_auth(config, auth_header)
-        role = resolve_role(requested_role, default="Owner")
+        auth_ctx = getattr(g, "auth_context", None) if has_request_context() else None
+        if isinstance(auth_ctx, dict) and auth_ctx.get("authenticated"):
+            role = resolve_role(str(auth_ctx.get("role") or "Viewer"), default="Viewer")
+            member_obj = auth_ctx.get("member") or {}
+            actor_id = (
+                str(member_obj["id"])
+                if isinstance(member_obj, dict) and member_obj.get("id")
+                else None
+            )
+            actor_name = (
+                str(auth_ctx.get("full_name") or "").strip() or "Workspace Member"
+            )
+            requested_workspace_id = str(auth_ctx.get("workspace_id") or requested_workspace_id or "")
+        else:
+            cls.verify_request_auth(config, auth_header)
+            role = resolve_role(requested_role, default="Owner")
 
-        actor_id: str | None = None
-        if requested_actor_id and requested_actor_id.strip():
-            actor_id = _validate_uuid(requested_actor_id, "X-Actor-Id")
+            actor_id = None
+            if requested_actor_id and requested_actor_id.strip():
+                actor_id = _validate_uuid(requested_actor_id, "X-Actor-Id")
 
-        actor_name = _clean_text(requested_actor_name, "X-Actor-Name", 150) or "Workspace Admin"
+            actor_name = _clean_text(requested_actor_name, "X-Actor-Name", 150) or "Workspace Admin"
 
         supabase_url = str(config.get("SUPABASE_URL", "")).strip()
         api_key = resolve_supabase_key(config)

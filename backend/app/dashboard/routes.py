@@ -44,3 +44,16 @@ def get_dashboard_overview():
             ),
             503,
         )
+    except Exception:
+        current_app.logger.exception("Unhandled error while building dashboard overview.")
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "internal_error",
+                        "message": "Unable to generate dashboard overview due to an internal server error.",
+                    }
+                }
+            ),
+            500,
+        )

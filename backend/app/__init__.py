@@ -1,6 +1,9 @@
-from flask import Flask
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 from app.analytics import analytics_bp
+from app.auth import auth_bp
+from app.auth.middleware import register_auth_middleware
 from app.automation import automation_bp
 from app.config import Config, parse_cors_origins
 from app.copilot import copilot_bp
@@ -41,6 +44,7 @@ def create_app(config_object=Config) -> Flask:
     )
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(customers_bp)
     app.register_blueprint(sales_bp)
@@ -52,5 +56,38 @@ def create_app(config_object=Config) -> Flask:
     app.register_blueprint(pulse_bp)
     app.register_blueprint(automation_bp)
     app.register_blueprint(team_bp)
+
+    register_auth_middleware(app)
+
+    @app.errorhandler(Exception)
+    def _handle_unexpected_api_error(exc: Exception):
+        if isinstance(exc, HTTPException):
+            if request.path.startswith("/api/"):
+                return (
+                    jsonify(
+                        {
+                            "error": {
+                                "code": "http_error",
+                                "message": exc.description or exc.name,
+                            }
+                        }
+                    ),
+                    exc.code or 500,
+                )
+            return exc
+        app.logger.exception("Unhandled exception on %s %s", request.method, request.path)
+        if request.path.startswith("/api/"):
+            return (
+                jsonify(
+                    {
+                        "error": {
+                            "code": "internal_error",
+                            "message": "An unexpected server error occurred.",
+                        }
+                    }
+                ),
+                500,
+            )
+        return ("Internal Server Error", 500)
 
     return app

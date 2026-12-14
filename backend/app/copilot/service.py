@@ -7,6 +7,8 @@ import time
 from typing import Any
 import uuid
 
+from flask import g, has_request_context
+
 from app.analytics.service import AnalyticsService
 from app.copilot.groq_client import (
     DEFAULT_GROQ_MODEL,
@@ -157,7 +159,11 @@ class CopilotService:
         requested_workspace_id: str | None = None,
         auth_header: str | None = None,
     ) -> "CopilotService":
-        cls.verify_request_auth(config, auth_header)
+        auth_ctx = getattr(g, "auth_context", None) if has_request_context() else None
+        if isinstance(auth_ctx, dict) and auth_ctx.get("authenticated"):
+            requested_workspace_id = str(auth_ctx.get("workspace_id") or requested_workspace_id or "")
+        else:
+            cls.verify_request_auth(config, auth_header)
 
         supabase_url = str(config.get("SUPABASE_URL", "")).strip()
         api_key = resolve_supabase_key(config)

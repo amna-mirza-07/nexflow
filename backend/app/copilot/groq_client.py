@@ -1,3 +1,4 @@
+from http import client as http_client
 import json
 import socket
 from typing import Any
@@ -63,7 +64,7 @@ class GroqChatClient:
         messages: list[dict[str, str]],
         *,
         temperature: float = 0.2,
-        max_tokens: int = 1400,
+        max_tokens: int = 2400,
     ) -> str:
         if not is_groq_configured(self.api_key):
             raise CopilotProviderError(
@@ -120,7 +121,12 @@ class GroqChatClient:
             raise CopilotTimeoutError(
                 "AI Copilot request timed out while waiting for a response. Please try again."
             ) from exc
-        except (urllib_error.URLError, json.JSONDecodeError) as exc:
+        except (
+            urllib_error.URLError,
+            OSError,
+            http_client.HTTPException,
+            json.JSONDecodeError,
+        ) as exc:
             if isinstance(exc, urllib_error.URLError) and isinstance(
                 exc.reason, (TimeoutError, socket.timeout)
             ):
@@ -142,6 +148,10 @@ class GroqChatClient:
         message_obj = first.get("message") or {}
         content = str(message_obj.get("content") or "").strip()
         if not content:
+            if first.get("finish_reason") == "length":
+                raise CopilotProviderError(
+                    "AI Copilot exceeded its response token budget before finishing. Please ask a more specific question."
+                )
             raise CopilotProviderError(
                 "AI provider returned an empty answer. Please try again."
             )

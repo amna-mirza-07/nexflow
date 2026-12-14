@@ -1,10 +1,13 @@
 from collections.abc import Mapping
+from http import client as http_client
 import json
 from typing import Any
 from urllib import error as urllib_error
 from urllib import parse as urllib_parse
 from urllib import request as urllib_request
 import uuid
+
+from flask import g, has_request_context
 
 PLACEHOLDER_VALUES = {
     "",
@@ -80,6 +83,11 @@ def resolve_workspace_id(
     default_workspace_id: str = DEFAULT_WORKSPACE_ID,
 ) -> str:
     """Validate and return the active tenant workspace UUID."""
+    if has_request_context():
+        auth_ctx = getattr(g, "auth_context", None)
+        if isinstance(auth_ctx, dict) and auth_ctx.get("workspace_id"):
+            if not requested_workspace_id or not requested_workspace_id.strip():
+                return str(auth_ctx["workspace_id"])
     raw_id = (requested_workspace_id or default_workspace_id or DEFAULT_WORKSPACE_ID).strip()
     parsed = uuid.UUID(raw_id)
     return str(parsed)
@@ -170,7 +178,13 @@ class SupabaseRestClient:
                 raise DatabaseUnavailableError(
                     f"Supabase request failed on '{table}' (HTTP {exc.code}){detail}."
                 ) from exc
-            except (urllib_error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except (
+                urllib_error.URLError,
+                TimeoutError,
+                OSError,
+                http_client.HTTPException,
+                json.JSONDecodeError,
+            ) as exc:
                 last_network_exc = exc
                 if attempt + 1 < max_attempts and not isinstance(exc, json.JSONDecodeError):
                     continue

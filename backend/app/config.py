@@ -40,6 +40,9 @@ class Config:
     COPILOT_AUTH_TOKEN = os.getenv("COPILOT_AUTH_TOKEN", "")
     AUTOMATION_AUTH_TOKEN = os.getenv("AUTOMATION_AUTH_TOKEN", "")
     TEAM_AUTH_TOKEN = os.getenv("TEAM_AUTH_TOKEN", "")
+    AUTH_REQUIRED = os.getenv("AUTH_REQUIRED", "false").strip().lower() == "true"
+    SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
+    SUPABASE_JWT_AUDIENCE = os.getenv("SUPABASE_JWT_AUDIENCE", "authenticated")
     SMTP_HOST = os.getenv("SMTP_HOST", "")
     SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")

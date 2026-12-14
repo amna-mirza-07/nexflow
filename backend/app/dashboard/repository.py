@@ -58,7 +58,7 @@ class SupabaseDashboardDataSource:
         self,
         supabase_url: str,
         api_key: str = "",
-        timeout: float = 5.0,
+        timeout: float = 12.0,
         service_role_key: str | None = None,
         workspace_id: str = DEFAULT_WORKSPACE_ID,
     ):
@@ -128,6 +128,13 @@ class SupabaseDashboardDataSource:
                 for key, (table, select, order, limit, extra) in queries.items()
             }
             for key, future in futures.items():
-                results[key] = future.result()
+                try:
+                    results[key] = future.result()
+                except DatabaseUnavailableError:
+                    raise
+                except Exception as exc:
+                    raise DatabaseUnavailableError(
+                        f"Unexpected database error while fetching '{key}'."
+                    ) from exc
 
         return DashboardRawData(**results)
