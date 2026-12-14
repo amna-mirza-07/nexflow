@@ -107,7 +107,7 @@ All endpoints support `?range=7d|30d|90d|6m|12m|custom&start_date=YYYY-MM-DD&end
   - Body: `{"status": "Active | Acknowledged | Resolved | Dismissed"}`. Updates alert status and audit timestamps (`acknowledged_at`, `resolved_at`, `resolved_by`) with workspace isolation (`200 OK`, `400 validation_error`, `404 not_found`, or `503 schema_not_initialized` before `0006_pulse_schema.sql`).
 
 ### Workflow Automation (Module 10)
-All mutating/execution endpoints enforce `X-Workspace-Id`, optional `AUTOMATION_AUTH_TOKEN` bearer auth (`401 unauthorized`), and `X-User-Role` write permission checks (`Owner | Admin | Member`; `Viewer` receives `403 forbidden`):
+All mutating/execution endpoints enforce `X-Workspace-Id`, optional `AUTOMATION_AUTH_TOKEN` bearer auth (`401 unauthorized`), and `X-User-Role` write permission checks (`Owner | Admin | Manager | Member`; `Viewer` receives `403 forbidden`):
 - **`GET /api/automation/overview`** — Dashboard summary counts (`total_workflows`, `active_workflows`, `inactive_workflows`, `draft_workflows`, `successful_executions`, `failed_executions`, `pending_confirmations`), `recent_executions`, and `persistence_ready`.
 - **`GET /api/automation/templates`** — Predefined NexFlow automation templates plus supported triggers, condition operators, and action schemas.
 - **`GET /api/automation/workflows`**, **`POST /api/automation/workflows`**, **`GET /api/automation/workflows/<id>`**, **`PATCH /api/automation/workflows/<id>`**, **`DELETE /api/automation/workflows/<id>`**

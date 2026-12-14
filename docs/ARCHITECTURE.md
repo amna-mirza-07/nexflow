@@ -36,18 +36,19 @@ NexFlow intentionally adopts a **modular monolith** rather than microservices to
 - **Application Factory** (`app/__init__.py`): Initializes Flask, loads configuration (`app/config.py`), initializes extensions (`app/extensions.py`), and registers route blueprints.
 - **Core Routes** (`app/routes/`): Shared infrastructure endpoints such as `GET /api/health`.
 - **Domain Modules** (`app/<module>/`):
-  - `dashboard/` (implemented: read-oriented aggregation layer)
-  - `customers/`
-  - `sales/`
-  - `finance/`
-  - `projects/`
-  - `tasks/`
-  - `analytics/`
+  - `dashboard/` (implemented: read-oriented cross-module aggregation layer)
+  - `customers/` (implemented: CRM customers, leads, interactions, and follow-ups)
+  - `sales/` (implemented: Kanban sales pipeline, analytics, and confirmed Won-Deal actions)
+  - `finance/` (implemented: `Decimal` invoices, line items, partial/full payments, and expenses)
+  - `projects/` (implemented: project lifecycle, budgets, deadlines, and task-synced progress)
+  - `tasks/` (implemented: Kanban/list tasks, overdue tracking, and project progress sync)
+  - `analytics/` (implemented: date-range KPIs, collected-revenue analytics, and rule-based insights)
   - `pulse/` (implemented: rule-based operational health score, deduplicated risk alerts, status/history tracking across Finance, Projects, Tasks, Sales, and CRM)
   - `automation/` (implemented: trigger-condition-action workflow engine, IF/ELSE branching, templates, execution history, deduplication, loop guard, and safe retries)
   - `copilot/` (implemented: read-only AI Business Copilot backed by Groq Chat Completions API and existing domain services)
   - `team/` + `app/rbac.py` (implemented: 5-role RBAC permission matrix across 11 modules, workspace member directory, invitations, departments/teams, and audit logs)
-- Each domain module will encapsulate its own routes/blueprints, service logic, and data access helpers without cross-module database spaghetti.
+- Each domain module encapsulates its own routes/blueprints, service logic, and repository helpers without cross-module database spaghetti.
+- **Deployment Configs**: `backend/Procfile` and `backend/railway.json` configure Gunicorn on Railway (`PORT`, `/api/health`); `frontend/vercel.json` configures Vite production builds and SPA rewrites on Vercel.
 
 ## 4. Data, Storage, and AI
 - **Database**: Supabase PostgreSQL. Schema changes are versioned as SQL files under `supabase/migrations/`.
