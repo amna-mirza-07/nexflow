@@ -4,6 +4,7 @@ import type {
   ApiErrorPayload,
   ApiItemResponse,
   ApiListResponse,
+  AuthMeResponse,
   AutomationExecution,
   AutomationOverviewResponse,
   AutomationTemplatesResponse,
@@ -69,16 +70,47 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
-async function parseErrorMessage(response: Response, fallback: string): Promise<string> {
+export class ApiHttpError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export interface ApiAuthContext {
+  accessToken?: string | null;
+  workspaceId?: string | null;
+}
+
+let apiAuthProvider: (() => ApiAuthContext) | null = null;
+
+export function configureApiAuthProvider(
+  provider: (() => ApiAuthContext) | null
+): void {
+  apiAuthProvider = provider;
+}
+
+async function parseErrorBody(
+  response: Response,
+  fallback: string
+): Promise<{ message: string; code?: string }> {
   try {
     const body = (await response.json()) as ApiErrorPayload;
     if (body?.error?.message) {
-      return body.error.message;
+      return {
+        message: body.error.message,
+        code: body.error.code,
+      };
     }
   } catch {
     // Ignore non-JSON error responses and use fallback message.
   }
-  return fallback;
+  return { message: fallback };
 }
 
 async function requestJson<T>(
@@ -92,17 +124,25 @@ async function requestJson<T>(
     headers.set('Content-Type', 'application/json');
   }
 
+  const auth = apiAuthProvider?.();
+  if (auth?.accessToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${auth.accessToken}`);
+  }
+  if (auth?.workspaceId && !headers.has('X-Workspace-Id')) {
+    headers.set('X-Workspace-Id', auth.workspaceId);
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   });
 
   if (!response.ok) {
-    const message = await parseErrorMessage(
+    const parsed = await parseErrorBody(
       response,
       `${fallbackError} (HTTP ${response.status})`
     );
-    throw new Error(message);
+    throw new ApiHttpError(parsed.message, response.status, parsed.code);
   }
 
   return response.json() as Promise<T>;
@@ -1304,5 +1344,29 @@ export async function fetchTeamActivityLogs(
     `/api/team/activity${qs}`,
     { method: 'GET', signal },
     'Unable to load team activity logs'
+  );
+}
+
+// ============================================================================
+// Authentication & Workspace RBAC Endpoints (Option A: Supabase Auth)
+// ============================================================================
+
+export async function fetchAuthMe(
+  signal?: AbortSignal
+): Promise<AuthMeResponse> {
+  return requestJson<AuthMeResponse>(
+    '/api/auth/me',
+    { method: 'GET', signal },
+    'Unable to load authenticated workspace profile'
+  );
+}
+
+export async function bootstrapAuthWorkspace(
+  input: { full_name?: string; workspace_name?: string; invite_token?: string } = {}
+): Promise<AuthMeResponse> {
+  return requestJson<AuthMeResponse>(
+    '/api/auth/bootstrap',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to initialize workspace membership'
   );
 }

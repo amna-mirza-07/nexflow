@@ -1452,3 +1452,27 @@ export interface TeamPermissionsResponse {
   can_manage: boolean;
   persistence_ready: boolean;
 }
+
+// ============================================================================
+// Authentication & Workspace RBAC Types (Option A: Supabase Auth)
+// ============================================================================
+
+export interface AuthWorkspaceSummary {
+  id: string;
+  name: string;
+  role: WorkspaceRole;
+  status: TeamMemberStatus;
+}
+
+export interface AuthMeResponse {
+  auth_user_id: string;
+  email: string;
+  full_name: string;
+  workspace_id: string;
+  workspace_name: string;
+  workspaces: AuthWorkspaceSummary[];
+  member: TeamMember | null;
+  role: WorkspaceRole;
+  permissions: Record<string, ModulePermissionFlags>;
+  authenticated: boolean;
+}

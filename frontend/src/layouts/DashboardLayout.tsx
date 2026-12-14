@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity,
   BarChart3,
@@ -8,10 +8,13 @@ import {
   FileText,
   FolderKanban,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Shield,
   Sparkles,
   TrendingUp,
   User,
@@ -22,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import type { AttentionAlertItem } from '../types/api';
 
 export type ActiveNavSection =
@@ -123,8 +127,52 @@ export function DashboardLayout({
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const {
+    user,
+    authMe,
+    activeWorkspaceId,
+    workspaceSyncStatus,
+    setActiveWorkspaceId,
+    signOut,
+    canViewModule,
+  } = useAuth();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsNotificationsOpen(false);
+        setIsProfileOpen(false);
+        setIsMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const pageMeta = PAGE_META[activeNav];
+  const displayName =
+    authMe?.full_name ||
+    (typeof user?.user_metadata?.full_name === 'string' &&
+      user.user_metadata.full_name) ||
+    user?.email ||
+    'Workspace';
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (!item.enabled) return true;
+    const rbacKey = item.id === 'customers' ? 'crm' : item.id;
+    return canViewModule(rbacKey);
+  });
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      setIsProfileOpen(false);
+      window.location.hash = '#login';
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   const handleSelectNav = (id: string) => {
     if (
@@ -187,7 +235,7 @@ export function DashboardLayout({
         aria-label="Primary Navigation"
         className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
       >
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeNav;
 
@@ -409,20 +457,102 @@ export function DashboardLayout({
                   <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#101C35] text-white">
                     <User className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
-                  <span className="hidden text-xs font-medium text-[#101C35] sm:inline">
-                    Workspace
+                  <span className="hidden max-w-36 truncate text-xs font-medium text-[#101C35] sm:inline">
+                    {displayName}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-[#8B91A8]" />
                 </button>
 
                 {isProfileOpen && (
-                  <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-lg">
-                    <p className="text-xs font-semibold text-[#101C35]">
-                      NexFlow Workspace
-                    </p>
-                    <p className="mt-1 text-xs text-[#8B91A8]">
-                      Startup Operations &amp; Intelligence
-                    </p>
+                  <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-lg">
+                    {user ? (
+                      <div className="space-y-3">
+                        <div className="border-b border-[#8B91A8]/15 pb-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-xs font-semibold text-[#101C35]">
+                              {displayName}
+                            </p>
+                            {authMe?.role && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB]">
+                                <Shield className="h-3 w-3" aria-hidden="true" />
+                                {authMe.role}
+                              </span>
+                            )}
+                          </div>
+                          {user.email && (
+                            <p className="mt-0.5 truncate text-[11px] text-[#8B91A8]">
+                              {user.email}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[11px] text-[#8B91A8]">
+                            Workspace:{' '}
+                            <span className="font-medium text-[#101C35]">
+                              {authMe?.workspace_name || 'NexFlow Workspace'}
+                            </span>
+                          </p>
+                          {workspaceSyncStatus === 'backend_pending' && (
+                            <p className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
+                              Backend RBAC sync pending (<code className="font-mono">/api/auth/me</code>)
+                            </p>
+                          )}
+                        </div>
+
+                        {authMe && authMe.workspaces.length > 1 && (
+                          <div>
+                            <label
+                              htmlFor="workspace-switcher"
+                              className="mb-1 block text-[11px] font-medium text-[#8B91A8]"
+                            >
+                              Switch workspace
+                            </label>
+                            <select
+                              id="workspace-switcher"
+                              value={activeWorkspaceId ?? authMe.workspace_id}
+                              onChange={(e) => setActiveWorkspaceId(e.target.value)}
+                              className="w-full rounded-lg border border-[#8B91A8]/30 bg-[#F5F7FB] px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                            >
+                              {authMe.workspaces.map((ws) => (
+                                <option key={ws.id} value={ws.id}>
+                                  {ws.name} ({ws.role})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => void handleSignOut()}
+                          disabled={isSigningOut}
+                          className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          {isSigningOut ? 'Signing out...' : 'Sign Out'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold text-[#101C35]">
+                            NexFlow Workspace
+                          </p>
+                          <p className="mt-1 text-xs text-[#8B91A8]">
+                            Startup Operations &amp; Intelligence
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            window.location.hash = '#login';
+                          }}
+                          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                        >
+                          <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                          Sign In / Account
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

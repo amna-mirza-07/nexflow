@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ActiveNavSection } from './layouts/DashboardLayout';
+import { Loader2, ShieldAlert } from 'lucide-react';
+import { useAuth } from './contexts/AuthContext';
+import { DashboardLayout, type ActiveNavSection } from './layouts/DashboardLayout';
+import { AuthPage, type AuthViewMode } from './pages/AuthPage';
 import { BusinessAnalyticsPage } from './pages/BusinessAnalyticsPage';
 import { BusinessPulsePage } from './pages/BusinessPulsePage';
 import { CopilotPage } from './pages/CopilotPage';
@@ -13,37 +16,92 @@ import { TeamManagementPage } from './pages/TeamManagementPage';
 import { WorkflowAutomationPage } from './pages/WorkflowAutomationPage';
 
 function getSectionFromHash(): ActiveNavSection {
-  if (window.location.hash === '#customers') return 'customers';
-  if (window.location.hash === '#sales') return 'sales';
-  if (window.location.hash === '#projects') return 'projects';
-  if (window.location.hash === '#tasks') return 'tasks';
-  if (window.location.hash === '#finance') return 'finance';
-  if (window.location.hash === '#analytics') return 'analytics';
-  if (window.location.hash === '#pulse') return 'pulse';
-  if (window.location.hash === '#copilot') return 'copilot';
-  if (window.location.hash === '#automation') return 'automation';
-  if (window.location.hash === '#team') return 'team';
+  const baseHash = window.location.hash.split('?')[0];
+  if (baseHash === '#customers') return 'customers';
+  if (baseHash === '#sales') return 'sales';
+  if (baseHash === '#projects') return 'projects';
+  if (baseHash === '#tasks') return 'tasks';
+  if (baseHash === '#finance') return 'finance';
+  if (baseHash === '#analytics') return 'analytics';
+  if (baseHash === '#pulse') return 'pulse';
+  if (baseHash === '#copilot') return 'copilot';
+  if (baseHash === '#automation') return 'automation';
+  if (baseHash === '#team') return 'team';
   return 'dashboard';
 }
 
+function getAuthModeFromHash(): AuthViewMode | null {
+  const hash = window.location.hash;
+  const baseHash = hash.split('?')[0];
+  if (baseHash === '#login') return 'login';
+  if (baseHash === '#signup') return 'signup';
+  if (baseHash === '#forgot-password') return 'forgot-password';
+  if (baseHash === '#reset-password' || hash.includes('type=recovery')) {
+    return 'reset-password';
+  }
+  return null;
+}
+
+function getInviteTokenFromUrl(): string {
+  try {
+    const searchToken = new URLSearchParams(window.location.search).get('invite');
+    if (searchToken) return searchToken.trim();
+    const hashQuery = window.location.hash.split('?')[1] ?? '';
+    return new URLSearchParams(hashQuery).get('invite')?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function App() {
+  const {
+    isAuthConfigured,
+    isInitializing,
+    isRecoveryMode,
+    user,
+    canViewModule,
+  } = useAuth();
   const [activeSection, setActiveSection] = useState<ActiveNavSection>(
     getSectionFromHash
   );
+  const [authRouteMode, setAuthRouteMode] = useState<AuthViewMode | null>(
+    getAuthModeFromHash
+  );
+  const [inviteToken, setInviteToken] = useState<string>(getInviteTokenFromUrl);
   const [openAddCustomer, setOpenAddCustomer] = useState(false);
   const [openCreateProject, setOpenCreateProject] = useState(false);
   const [openCreateTask, setOpenCreateTask] = useState(false);
   const [openCreateInvoice, setOpenCreateInvoice] = useState(false);
 
   useEffect(() => {
-    const onHashChange = () => setActiveSection(getSectionFromHash());
+    const onHashChange = () => {
+      setActiveSection(getSectionFromHash());
+      setAuthRouteMode(getAuthModeFromHash());
+      const nextInvite = getInviteTokenFromUrl();
+      if (nextInvite) {
+        setInviteToken(nextInvite);
+      }
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    if (user && !isRecoveryMode && authRouteMode && authRouteMode !== 'reset-password') {
+      setAuthRouteMode(null);
+      window.location.hash = '#dashboard';
+    }
+  }, [authRouteMode, isRecoveryMode, user]);
+
   const handleNavigate = useCallback((section: ActiveNavSection) => {
+    setAuthRouteMode(null);
     setActiveSection(section);
     window.location.hash = `#${section}`;
+  }, []);
+
+  const handleAuthModeChange = useCallback((mode: AuthViewMode) => {
+    setAuthRouteMode(mode);
+    window.location.hash = `#${mode}`;
   }, []);
 
   const handleQuickAddCustomer = useCallback(() => {
@@ -66,7 +124,81 @@ export function App() {
     handleNavigate('finance');
   }, [handleNavigate]);
 
-  if (activeSection === 'customers') {
+  if (isAuthConfigured && isInitializing) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F5F7FB] text-[#101C35]">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#7C6CF2] text-base font-bold text-white shadow-md">
+          N
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-sm font-medium text-[#8B91A8]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" aria-hidden="true" />
+          Restoring your NexFlow session...
+        </div>
+      </div>
+    );
+  }
+
+  if (isRecoveryMode) {
+    return (
+      <AuthPage
+        initialMode="reset-password"
+        initialInviteToken={inviteToken}
+        onModeChange={handleAuthModeChange}
+      />
+    );
+  }
+
+  if (isAuthConfigured && !user) {
+    return (
+      <AuthPage
+        initialMode={authRouteMode ?? (inviteToken ? 'signup' : 'login')}
+        initialInviteToken={inviteToken}
+        onModeChange={handleAuthModeChange}
+      />
+    );
+  }
+
+  if (!isAuthConfigured && authRouteMode !== null) {
+    return (
+      <AuthPage
+        initialMode={authRouteMode}
+        initialInviteToken={inviteToken}
+        onModeChange={handleAuthModeChange}
+        onContinueToWorkspace={() => handleNavigate('dashboard')}
+      />
+    );
+  }
+
+  const rbacKey = activeSection === 'customers' ? 'crm' : activeSection;
+  if (!canViewModule(rbacKey)) {
+    return (
+      <DashboardLayout activeNav="dashboard" onNavigate={handleNavigate}>
+        <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-[#8B91A8]/20 bg-white p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold text-[#101C35]">
+            Access restricted by workspace permissions
+          </h2>
+          <p className="mt-2 text-sm text-[#8B91A8]">
+            Your current role does not have view access to this module. Contact a
+            workspace Owner or Admin if you need access.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleNavigate('dashboard')}
+            className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const effectiveSection = activeSection;
+
+  if (effectiveSection === 'customers') {
     return (
       <CrmPage
         onNavigate={handleNavigate}
@@ -76,11 +208,11 @@ export function App() {
     );
   }
 
-  if (activeSection === 'sales') {
+  if (effectiveSection === 'sales') {
     return <SalesPipelinePage onNavigate={handleNavigate} />;
   }
 
-  if (activeSection === 'projects') {
+  if (effectiveSection === 'projects') {
     return (
       <ProjectsPage
         onNavigate={handleNavigate}
@@ -90,7 +222,7 @@ export function App() {
     );
   }
 
-  if (activeSection === 'tasks') {
+  if (effectiveSection === 'tasks') {
     return (
       <TasksPage
         onNavigate={handleNavigate}
@@ -100,7 +232,7 @@ export function App() {
     );
   }
 
-  if (activeSection === 'finance') {
+  if (effectiveSection === 'finance') {
     return (
       <FinancePage
         onNavigate={handleNavigate}
@@ -110,23 +242,23 @@ export function App() {
     );
   }
 
-  if (activeSection === 'analytics') {
+  if (effectiveSection === 'analytics') {
     return <BusinessAnalyticsPage onNavigate={handleNavigate} />;
   }
 
-  if (activeSection === 'pulse') {
+  if (effectiveSection === 'pulse') {
     return <BusinessPulsePage onNavigate={handleNavigate} />;
   }
 
-  if (activeSection === 'copilot') {
+  if (effectiveSection === 'copilot') {
     return <CopilotPage onNavigate={handleNavigate} />;
   }
 
-  if (activeSection === 'automation') {
+  if (effectiveSection === 'automation') {
     return <WorkflowAutomationPage onNavigate={handleNavigate} />;
   }
 
-  if (activeSection === 'team') {
+  if (effectiveSection === 'team') {
     return <TeamManagementPage onNavigate={handleNavigate} />;
   }
 
