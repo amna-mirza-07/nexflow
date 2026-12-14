@@ -95,12 +95,43 @@ All endpoints support `?range=7d|30d|90d|6m|12m|custom&start_date=YYYY-MM-DD&end
   - Returns `200 OK`: `{"data": {"answer": string, "conversation_id": string, "evidence": [{"module": string, "module_section": string, "summary": string}], "suggestions": string[], "read_only": true, "model": string, "generated_at": string}}`.
   - Maps Groq failures cleanly to `503 ai_not_configured | ai_auth_failed | ai_provider_unavailable`, `429 rate_limited`, and `504 ai_timeout` without exposing keys, internal prompts, or stack traces.
 
+### Business Pulse (Module 09)
+- **`GET /api/pulse/overview`**
+  - Evaluates workspace risk signals across `invoices`, `invoice_payments`, `expenses`, `projects`, `tasks`, `leads`, and `follow_ups`, syncs deduplicated alerts with `pulse_alerts` (falling back to live non-persistent evaluation if `0006_pulse_schema.sql` has not yet been applied), and returns `200 OK`: `{"health": {"score": number | null, "max_score": 100, "band": string, "summary": string, "pillars": PulseHealthPillar[]}, "summary": PulseSummary, "alerts": PulseAlert[], "history": PulseAlert[], "alerts_persistence_ready": boolean, "last_scanned_at": string, "currency": string}`.
+- **`POST /api/pulse/scan`**
+  - Runs an immediate rule-based scan and deduplication sync, returning the same `200 OK` overview payload.
+- **`GET /api/pulse/alerts`**
+  - Optional query params: `status` (`Active | Acknowledged | Resolved | Dismissed`), `severity` (`Critical | High | Medium | Low`), `category` (`financial | projects | tasks | sales | crm`), `search`, `include_history` (`true | false`), `page`, `per_page`.
+  - Returns `200 OK`: `{"data": PulseAlert[], "meta": {"page": number, "per_page": number, "total": number, "alerts_persistence_ready": boolean}, "summary": PulseSummary}`.
+- **`PATCH /api/pulse/alerts/<alert_id>/status`**
+  - Body: `{"status": "Active | Acknowledged | Resolved | Dismissed"}`. Updates alert status and audit timestamps (`acknowledged_at`, `resolved_at`, `resolved_by`) with workspace isolation (`200 OK`, `400 validation_error`, `404 not_found`, or `503 schema_not_initialized` before `0006_pulse_schema.sql`).
+
+### Workflow Automation (Module 10)
+All mutating/execution endpoints enforce `X-Workspace-Id`, optional `AUTOMATION_AUTH_TOKEN` bearer auth (`401 unauthorized`), and `X-User-Role` write permission checks (`Owner | Admin | Member`; `Viewer` receives `403 forbidden`):
+- **`GET /api/automation/overview`** — Dashboard summary counts (`total_workflows`, `active_workflows`, `inactive_workflows`, `draft_workflows`, `successful_executions`, `failed_executions`, `pending_confirmations`), `recent_executions`, and `persistence_ready`.
+- **`GET /api/automation/templates`** — Predefined NexFlow automation templates plus supported triggers, condition operators, and action schemas.
+- **`GET /api/automation/workflows`**, **`POST /api/automation/workflows`**, **`GET /api/automation/workflows/<id>`**, **`PATCH /api/automation/workflows/<id>`**, **`DELETE /api/automation/workflows/<id>`**
+- **`PATCH /api/automation/workflows/<id>/status`** (`Draft | Active | Inactive`), **`POST /api/automation/workflows/<id>/duplicate`**
+- **`POST /api/automation/workflows/<id>/run`** — Manual trigger with optional `payload` and `confirmed` flag.
+- **`POST /api/automation/check-due`** — Evaluates pending CRM follow-ups against active `follow_up.due` workflows (deduplicated per follow-up/due-date).
+- **`GET /api/automation/executions`** — Filterable execution history (`workflow_id`, `status`, `trigger_event`, `page`, `per_page`).
+- **`POST /api/automation/executions/<id>/retry`** (retries `Failed` runs safely), **`POST /api/automation/executions/<id>/confirm`** (approves `Pending Confirmation` runs).
+
+### Team Management & RBAC (Module 11)
+Enforces `X-Workspace-Id`, optional `TEAM_AUTH_TOKEN` bearer auth (`401 unauthorized`), optional `X-Actor-Id` / `X-User-Role` RBAC validation (`403 forbidden`), privilege-escalation prevention, and last active `Owner` protection (`409 conflict`):
+- **`GET /api/team/overview`** — Total/active/inactive members, pending invitations, teams count, role distribution, recent audit activity, actor permissions, and `persistence_ready`.
+- **`GET /api/team/members`** (`search`, `role`, `status`, `team_id`, `sort_by`, `sort_dir`), **`POST /api/team/members`**, **`GET /api/team/members/<id>`**, **`PATCH /api/team/members/<id>`**, **`DELETE /api/team/members/<id>`**
+- **`GET /api/team/invitations`**, **`POST /api/team/invitations`** (secure token + honest `email_sent` / `email_delivery_status`), **`POST /api/team/invitations/<id>/resend`**, **`POST /api/team/invitations/<id>/revoke`**, **`POST /api/team/invitations/accept`**
+- **`GET /api/team/teams`**, **`POST /api/team/teams`**, **`PATCH /api/team/teams/<id>`**, **`DELETE /api/team/teams/<id>`**
+- **`GET /api/team/permissions`**, **`PUT /api/team/permissions`** — 5 roles (`Owner | Admin | Manager | Member | Viewer`) × 11 modules RBAC matrix (`Owner` cannot be restricted; non-`Owner`/`Admin` receive `403`).
+- **`GET /api/team/activity`** — Filterable workspace audit trail (`action`, `target_type`, `page`, `per_page`).
+
 ### Standard Error Envelope
 All `4xx` and `5xx` responses return:
 ```json
 {
   "error": {
-    "code": "validation_error | unauthorized | not_found | conflict | rate_limited | schema_not_initialized | database_unavailable | ai_not_configured | ai_auth_failed | ai_provider_unavailable | ai_timeout",
+    "code": "validation_error | unauthorized | forbidden | not_found | conflict | rate_limited | schema_not_initialized | database_unavailable | ai_not_configured | ai_auth_failed | ai_provider_unavailable | ai_timeout",
     "message": "Clear user-friendly description."
   }
 }

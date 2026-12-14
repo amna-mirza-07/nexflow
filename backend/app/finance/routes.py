@@ -1,6 +1,8 @@
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request
 
+from app.automation.dispatcher import dispatch_domain_event
+
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -85,6 +87,16 @@ def create_invoice():
     body = _json_body()
     allow_dup = bool(body.get("allow_duplicate", False))
     created = _service().create_invoice(body, allow_duplicate_opportunity=allow_dup)
+    dispatch_domain_event(
+        "invoice.created",
+        {
+            "invoice": created,
+            "invoice_id": created.get("id"),
+            "customer_id": created.get("customer_id"),
+            "project_id": created.get("project_id"),
+        },
+        event_key=f"invoice.created:{created.get('id')}",
+    )
     return jsonify({"data": created}), 201
 
 
@@ -97,7 +109,19 @@ def get_invoice_detail(invoice_id: str):
 @finance_bp.patch("/invoices/<invoice_id>")
 @_handle_finance_errors
 def update_invoice(invoice_id: str):
-    updated = _service().update_invoice(invoice_id, _json_body())
+    body = _json_body()
+    updated = _service().update_invoice(invoice_id, body)
+    if "status" in body:
+        dispatch_domain_event(
+            "invoice.payment_status_changed",
+            {
+                "invoice": updated,
+                "invoice_id": updated.get("id"),
+                "customer_id": updated.get("customer_id"),
+                "project_id": updated.get("project_id"),
+            },
+            event_key=f"invoice.payment_status_changed:{invoice_id}:{updated.get('status')}:{updated.get('updated_at', '')}",
+        )
     return jsonify({"data": updated}), 200
 
 
@@ -112,6 +136,18 @@ def delete_invoice(invoice_id: str):
 @_handle_finance_errors
 def record_invoice_payment(invoice_id: str):
     result = _service().record_payment(invoice_id, _json_body())
+    inv = result.get("invoice") or {}
+    dispatch_domain_event(
+        "invoice.payment_status_changed",
+        {
+            "invoice": inv,
+            "payment": result.get("payment"),
+            "invoice_id": inv.get("id"),
+            "customer_id": inv.get("customer_id"),
+            "project_id": inv.get("project_id"),
+        },
+        event_key=f"invoice.payment_status_changed:{invoice_id}:{inv.get('status')}:{inv.get('paid_amount')}",
+    )
     return jsonify({"data": result}), 201
 
 

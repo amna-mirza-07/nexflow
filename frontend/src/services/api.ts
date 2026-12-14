@@ -4,6 +4,11 @@ import type {
   ApiErrorPayload,
   ApiItemResponse,
   ApiListResponse,
+  AutomationExecution,
+  AutomationOverviewResponse,
+  AutomationTemplatesResponse,
+  AutomationWorkflow,
+  AutomationWorkflowInput,
   CopilotChatResponse,
   CopilotSuggestionsResponse,
   CrmOverview,
@@ -35,7 +40,12 @@ import type {
   ProjectInput,
   ProjectsListResponse,
   ProjectsOverview,
+  PulseAlertStatus,
+  PulseAlertStatusUpdateResponse,
+  PulseAlertsListResponse,
+  PulseOverviewResponse,
   RecordPaymentResponse,
+  WorkflowStatus,
   SalesPipelineAnalytics,
   SalesPipelineResponse,
   StageUpdateResult,
@@ -46,8 +56,15 @@ import type {
   TasksOverview,
   TaskStatus,
   TaskStatusUpdateResult,
+  TeamActivityLog,
+  TeamDepartment,
+  TeamInvitation,
+  TeamMember,
+  TeamOverviewResponse,
+  TeamPermissionsResponse,
   WonActionsRequest,
   WonActionsResponse,
+  WorkspaceRole,
 } from '../types/api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
@@ -796,4 +813,496 @@ export async function sendCopilotMessage(input: {
     'AI Business Copilot could not generate a response'
   );
   return res.data;
+}
+
+// ============================================================================
+// Business Pulse Endpoints (Module 09)
+// ============================================================================
+
+export async function fetchPulseOverview(
+  signal?: AbortSignal
+): Promise<PulseOverviewResponse> {
+  return requestJson<PulseOverviewResponse>(
+    '/api/pulse/overview',
+    { method: 'GET', signal },
+    'Unable to load Business Pulse overview'
+  );
+}
+
+export async function triggerPulseScan(): Promise<PulseOverviewResponse> {
+  return requestJson<PulseOverviewResponse>(
+    '/api/pulse/scan',
+    { method: 'POST' },
+    'Unable to run Business Pulse scan'
+  );
+}
+
+export async function fetchPulseAlerts(
+  params: {
+    status?: string;
+    severity?: string;
+    category?: string;
+    search?: string;
+    include_history?: boolean;
+    page?: number;
+    per_page?: number;
+  } = {},
+  signal?: AbortSignal
+): Promise<PulseAlertsListResponse> {
+  const qs = buildQuery({
+    status: params.status,
+    severity: params.severity,
+    category: params.category,
+    search: params.search,
+    include_history:
+      params.include_history === undefined
+        ? undefined
+        : String(params.include_history),
+    page: params.page !== undefined ? String(params.page) : undefined,
+    per_page: params.per_page !== undefined ? String(params.per_page) : undefined,
+  });
+  return requestJson<PulseAlertsListResponse>(
+    `/api/pulse/alerts${qs}`,
+    { method: 'GET', signal },
+    'Unable to load Business Pulse alerts'
+  );
+}
+
+export async function updatePulseAlertStatus(
+  alertId: string,
+  status: PulseAlertStatus
+): Promise<PulseAlertStatusUpdateResponse> {
+  return requestJson<PulseAlertStatusUpdateResponse>(
+    `/api/pulse/alerts/${encodeURIComponent(alertId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+    'Unable to update alert status'
+  );
+}
+
+// ============================================================================
+// Workflow Automation Endpoints (Module 10)
+// ============================================================================
+
+export async function fetchAutomationOverview(
+  signal?: AbortSignal
+): Promise<AutomationOverviewResponse> {
+  return requestJson<AutomationOverviewResponse>(
+    '/api/automation/overview',
+    { method: 'GET', signal },
+    'Unable to load Workflow Automation overview'
+  );
+}
+
+export async function fetchAutomationTemplates(
+  signal?: AbortSignal
+): Promise<AutomationTemplatesResponse> {
+  return requestJson<AutomationTemplatesResponse>(
+    '/api/automation/templates',
+    { method: 'GET', signal },
+    'Unable to load workflow templates'
+  );
+}
+
+export async function fetchWorkflows(
+  params: { status?: string; trigger_event?: string; search?: string } = {},
+  signal?: AbortSignal
+): Promise<{ data: AutomationWorkflow[]; meta: { total: number; persistence_ready: boolean } }> {
+  const qs = buildQuery({
+    status: params.status,
+    trigger_event: params.trigger_event,
+    search: params.search,
+  });
+  return requestJson(
+    `/api/automation/workflows${qs}`,
+    { method: 'GET', signal },
+    'Unable to load workflows'
+  );
+}
+
+export async function createWorkflow(
+  input: AutomationWorkflowInput
+): Promise<AutomationWorkflow> {
+  const res = await requestJson<ApiItemResponse<AutomationWorkflow>>(
+    '/api/automation/workflows',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to create workflow'
+  );
+  return res.data;
+}
+
+export async function updateWorkflow(
+  workflowId: string,
+  input: Partial<AutomationWorkflowInput>
+): Promise<AutomationWorkflow> {
+  const res = await requestJson<ApiItemResponse<AutomationWorkflow>>(
+    `/api/automation/workflows/${encodeURIComponent(workflowId)}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+    'Unable to update workflow'
+  );
+  return res.data;
+}
+
+export async function updateWorkflowStatus(
+  workflowId: string,
+  status: WorkflowStatus
+): Promise<AutomationWorkflow> {
+  const res = await requestJson<ApiItemResponse<AutomationWorkflow>>(
+    `/api/automation/workflows/${encodeURIComponent(workflowId)}/status`,
+    { method: 'PATCH', body: JSON.stringify({ status }) },
+    'Unable to change workflow status'
+  );
+  return res.data;
+}
+
+export async function duplicateWorkflow(
+  workflowId: string
+): Promise<AutomationWorkflow> {
+  const res = await requestJson<ApiItemResponse<AutomationWorkflow>>(
+    `/api/automation/workflows/${encodeURIComponent(workflowId)}/duplicate`,
+    { method: 'POST' },
+    'Unable to duplicate workflow'
+  );
+  return res.data;
+}
+
+export async function deleteWorkflow(workflowId: string): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/automation/workflows/${encodeURIComponent(workflowId)}`,
+    { method: 'DELETE' },
+    'Unable to delete workflow'
+  );
+}
+
+export async function runWorkflowManually(
+  workflowId: string,
+  input: { payload?: Record<string, unknown>; confirmed?: boolean } = {}
+): Promise<AutomationExecution> {
+  const res = await requestJson<ApiItemResponse<AutomationExecution>>(
+    `/api/automation/workflows/${encodeURIComponent(workflowId)}/run`,
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to execute workflow'
+  );
+  return res.data;
+}
+
+export async function checkDueFollowUps(): Promise<{
+  due_follow_ups_checked: number;
+  executions_created: number;
+  executions: AutomationExecution[];
+}> {
+  return requestJson(
+    '/api/automation/check-due',
+    { method: 'POST' },
+    'Unable to check due follow-ups'
+  );
+}
+
+export async function fetchAutomationExecutions(
+  params: {
+    workflow_id?: string;
+    status?: string;
+    trigger_event?: string;
+    page?: number;
+    per_page?: number;
+  } = {},
+  signal?: AbortSignal
+): Promise<{
+  data: AutomationExecution[];
+  meta: { page: number; per_page: number; total: number; persistence_ready: boolean };
+}> {
+  const qs = buildQuery({
+    workflow_id: params.workflow_id,
+    status: params.status,
+    trigger_event: params.trigger_event,
+    page: params.page !== undefined ? String(params.page) : undefined,
+    per_page: params.per_page !== undefined ? String(params.per_page) : undefined,
+  });
+  return requestJson(
+    `/api/automation/executions${qs}`,
+    { method: 'GET', signal },
+    'Unable to load execution history'
+  );
+}
+
+export async function retryAutomationExecution(
+  executionId: string
+): Promise<AutomationExecution> {
+  const res = await requestJson<ApiItemResponse<AutomationExecution>>(
+    `/api/automation/executions/${encodeURIComponent(executionId)}/retry`,
+    { method: 'POST', body: JSON.stringify({ confirmed: true }) },
+    'Unable to retry failed execution'
+  );
+  return res.data;
+}
+
+export async function confirmAutomationExecution(
+  executionId: string
+): Promise<AutomationExecution> {
+  const res = await requestJson<ApiItemResponse<AutomationExecution>>(
+    `/api/automation/executions/${encodeURIComponent(executionId)}/confirm`,
+    { method: 'POST' },
+    'Unable to confirm workflow execution'
+  );
+  return res.data;
+}
+
+// ============================================================================
+// Team Management & RBAC Endpoints (Module 11)
+// ============================================================================
+
+export async function fetchTeamOverview(
+  signal?: AbortSignal
+): Promise<TeamOverviewResponse> {
+  return requestJson<TeamOverviewResponse>(
+    '/api/team/overview',
+    { method: 'GET', signal },
+    'Unable to load Team Management overview'
+  );
+}
+
+export async function fetchTeamMembers(
+  params: {
+    search?: string;
+    role?: string;
+    status?: string;
+    team_id?: string;
+    sort_by?: string;
+    sort_dir?: 'asc' | 'desc';
+  } = {},
+  signal?: AbortSignal
+): Promise<{ data: TeamMember[]; meta: { total: number; persistence_ready: boolean } }> {
+  const qs = buildQuery({
+    search: params.search,
+    role: params.role,
+    status: params.status,
+    team_id: params.team_id,
+    sort_by: params.sort_by,
+    sort_dir: params.sort_dir,
+  });
+  return requestJson(
+    `/api/team/members${qs}`,
+    { method: 'GET', signal },
+    'Unable to load team members'
+  );
+}
+
+export async function fetchTeamMemberDetail(
+  memberId: string,
+  signal?: AbortSignal
+): Promise<{ member: TeamMember; activity: TeamActivityLog[] }> {
+  const res = await requestJson<
+    ApiItemResponse<{ member: TeamMember; activity: TeamActivityLog[] }>
+  >(
+    `/api/team/members/${encodeURIComponent(memberId)}`,
+    { method: 'GET', signal },
+    'Unable to load member details'
+  );
+  return res.data;
+}
+
+export async function addTeamMember(input: {
+  full_name: string;
+  email: string;
+  role: WorkspaceRole;
+  job_title?: string;
+  phone?: string;
+  team_id?: string | null;
+}): Promise<TeamMember> {
+  const res = await requestJson<ApiItemResponse<TeamMember>>(
+    '/api/team/members',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to add team member'
+  );
+  return res.data;
+}
+
+export async function updateTeamMember(
+  memberId: string,
+  input: {
+    full_name?: string;
+    job_title?: string;
+    phone?: string;
+    role?: WorkspaceRole;
+    status?: 'Active' | 'Inactive';
+    team_id?: string | null;
+  }
+): Promise<TeamMember> {
+  const res = await requestJson<ApiItemResponse<TeamMember>>(
+    `/api/team/members/${encodeURIComponent(memberId)}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+    'Unable to update team member'
+  );
+  return res.data;
+}
+
+export async function deleteTeamMember(memberId: string): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/team/members/${encodeURIComponent(memberId)}`,
+    { method: 'DELETE' },
+    'Unable to remove team member'
+  );
+}
+
+export async function fetchTeamInvitations(
+  status = '',
+  signal?: AbortSignal
+): Promise<{ data: TeamInvitation[]; meta: { total: number; persistence_ready: boolean } }> {
+  const qs = buildQuery({ status });
+  return requestJson(
+    `/api/team/invitations${qs}`,
+    { method: 'GET', signal },
+    'Unable to load invitations'
+  );
+}
+
+export async function createTeamInvitation(input: {
+  email: string;
+  full_name?: string;
+  role: WorkspaceRole;
+  team_id?: string | null;
+  expires_in_days?: number;
+}): Promise<{ data: TeamInvitation; delivery_message: string }> {
+  return requestJson(
+    '/api/team/invitations',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to create invitation'
+  );
+}
+
+export async function resendTeamInvitation(
+  invitationId: string
+): Promise<{ data: TeamInvitation; delivery_message: string }> {
+  return requestJson(
+    `/api/team/invitations/${encodeURIComponent(invitationId)}/resend`,
+    { method: 'POST', body: JSON.stringify({ expires_in_days: 7 }) },
+    'Unable to resend invitation'
+  );
+}
+
+export async function revokeTeamInvitation(
+  invitationId: string
+): Promise<TeamInvitation> {
+  const res = await requestJson<ApiItemResponse<TeamInvitation>>(
+    `/api/team/invitations/${encodeURIComponent(invitationId)}/revoke`,
+    { method: 'POST' },
+    'Unable to revoke invitation'
+  );
+  return res.data;
+}
+
+export async function acceptTeamInvitation(input: {
+  token: string;
+  full_name?: string;
+  job_title?: string;
+}): Promise<{ member: TeamMember; invitation: TeamInvitation }> {
+  const res = await requestJson<
+    ApiItemResponse<{ member: TeamMember; invitation: TeamInvitation }>
+  >(
+    '/api/team/invitations/accept',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to accept invitation'
+  );
+  return res.data;
+}
+
+export async function fetchTeamsList(
+  signal?: AbortSignal
+): Promise<{ data: TeamDepartment[]; meta: { total: number; persistence_ready: boolean } }> {
+  return requestJson(
+    '/api/team/teams',
+    { method: 'GET', signal },
+    'Unable to load teams'
+  );
+}
+
+export async function createTeamDepartment(input: {
+  name: string;
+  department?: string;
+  description?: string;
+  lead_member_id?: string | null;
+  member_ids?: string[];
+}): Promise<TeamDepartment> {
+  const res = await requestJson<ApiItemResponse<TeamDepartment>>(
+    '/api/team/teams',
+    { method: 'POST', body: JSON.stringify(input) },
+    'Unable to create team'
+  );
+  return res.data;
+}
+
+export async function updateTeamDepartment(
+  teamId: string,
+  input: {
+    name?: string;
+    department?: string;
+    description?: string;
+    lead_member_id?: string | null;
+    member_ids?: string[];
+  }
+): Promise<TeamDepartment> {
+  const res = await requestJson<ApiItemResponse<TeamDepartment>>(
+    `/api/team/teams/${encodeURIComponent(teamId)}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+    'Unable to update team'
+  );
+  return res.data;
+}
+
+export async function deleteTeamDepartment(teamId: string): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/team/teams/${encodeURIComponent(teamId)}`,
+    { method: 'DELETE' },
+    'Unable to delete team'
+  );
+}
+
+export async function fetchTeamPermissions(
+  signal?: AbortSignal
+): Promise<TeamPermissionsResponse> {
+  return requestJson<TeamPermissionsResponse>(
+    '/api/team/permissions',
+    { method: 'GET', signal },
+    'Unable to load role permissions'
+  );
+}
+
+export async function updateTeamPermissions(
+  updates: Array<{
+    role: WorkspaceRole;
+    module_key: string;
+    can_view: boolean;
+    can_create: boolean;
+    can_edit: boolean;
+    can_delete: boolean;
+    can_manage: boolean;
+  }>
+): Promise<TeamPermissionsResponse> {
+  return requestJson<TeamPermissionsResponse>(
+    '/api/team/permissions',
+    { method: 'PUT', body: JSON.stringify({ updates }) },
+    'Unable to save role permissions'
+  );
+}
+
+export async function fetchTeamActivityLogs(
+  params: { action?: string; target_type?: string; page?: number; per_page?: number } = {},
+  signal?: AbortSignal
+): Promise<{
+  data: TeamActivityLog[];
+  meta: { page: number; per_page: number; total: number; persistence_ready: boolean };
+}> {
+  const qs = buildQuery({
+    action: params.action,
+    target_type: params.target_type,
+    page: params.page !== undefined ? String(params.page) : undefined,
+    per_page: params.per_page !== undefined ? String(params.per_page) : undefined,
+  });
+  return requestJson(
+    `/api/team/activity${qs}`,
+    { method: 'GET', signal },
+    'Unable to load team activity logs'
+  );
 }

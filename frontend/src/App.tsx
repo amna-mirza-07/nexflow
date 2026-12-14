@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ActiveNavSection } from './layouts/DashboardLayout';
 import { BusinessAnalyticsPage } from './pages/BusinessAnalyticsPage';
+import { BusinessPulsePage } from './pages/BusinessPulsePage';
 import { CopilotPage } from './pages/CopilotPage';
 import { CrmPage } from './pages/CrmPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -8,6 +9,8 @@ import { FinancePage } from './pages/FinancePage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { SalesPipelinePage } from './pages/SalesPipelinePage';
 import { TasksPage } from './pages/TasksPage';
+import { TeamManagementPage } from './pages/TeamManagementPage';
+import { WorkflowAutomationPage } from './pages/WorkflowAutomationPage';
 
 function getSectionFromHash(): ActiveNavSection {
   if (window.location.hash === '#customers') return 'customers';
@@ -16,7 +19,10 @@ function getSectionFromHash(): ActiveNavSection {
   if (window.location.hash === '#tasks') return 'tasks';
   if (window.location.hash === '#finance') return 'finance';
   if (window.location.hash === '#analytics') return 'analytics';
+  if (window.location.hash === '#pulse') return 'pulse';
   if (window.location.hash === '#copilot') return 'copilot';
+  if (window.location.hash === '#automation') return 'automation';
+  if (window.location.hash === '#team') return 'team';
   return 'dashboard';
 }
 
@@ -108,8 +114,20 @@ export function App() {
     return <BusinessAnalyticsPage onNavigate={handleNavigate} />;
   }
 
+  if (activeSection === 'pulse') {
+    return <BusinessPulsePage onNavigate={handleNavigate} />;
+  }
+
   if (activeSection === 'copilot') {
     return <CopilotPage onNavigate={handleNavigate} />;
+  }
+
+  if (activeSection === 'automation') {
+    return <WorkflowAutomationPage onNavigate={handleNavigate} />;
+  }
+
+  if (activeSection === 'team') {
+    return <TeamManagementPage onNavigate={handleNavigate} />;
   }
 
   return (

@@ -394,11 +394,29 @@ class DashboardService:
     @staticmethod
     def _build_attention_alerts(raw: DashboardRawData, today: date) -> list[dict[str, Any]]:
         alerts: list[dict[str, Any]] = []
+        covered_records: set[tuple[str, str]] = set()
+        rule_to_derived_category = {
+            "FINANCE_OVERDUE_INVOICE": "overdue_invoice",
+            "PROJECT_DELAYED": "project_delayed",
+            "PROJECT_DEADLINE_AT_RISK": "project_deadline",
+            "TASK_OVERDUE": "overdue_task",
+            "CRM_OVERDUE_FOLLOW_UP": "customer_follow_up",
+        }
 
-        # Include explicit Business Pulse alerts if present.
+        # Include explicit Business Pulse alerts if present, skipping Resolved/Dismissed history rows.
         for idx, item in enumerate(raw.alerts):
+            rule_code = str(item.get("rule_code") or "").strip().upper()
+            record_id = str(item.get("record_id") or "").strip()
+            derived_cat = rule_to_derived_category.get(rule_code)
+            if derived_cat and record_id:
+                covered_records.add((derived_cat, record_id))
+
+            alert_status = str(item.get("status") or "Active").strip().lower()
+            if alert_status in {"resolved", "dismissed"}:
+                continue
+
             severity = str(item.get("severity") or "medium").lower()
-            if severity not in {"high", "medium", "low"}:
+            if severity not in {"critical", "high", "medium", "low"}:
                 severity = "medium"
             alerts.append(
                 {
@@ -414,6 +432,9 @@ class DashboardService:
 
         # Derive real alerts from overdue invoices, tasks, and approaching project deadlines.
         for invoice in raw.invoices:
+            inv_id = str(invoice.get("id") or "").strip()
+            if inv_id and ("overdue_invoice", inv_id) in covered_records:
+                continue
             status = str(invoice.get("status", "")).strip().lower()
             due = _parse_date(invoice.get("due_date"))
             if status in UNPAID_INVOICE_STATUSES and due is not None and due < today:
@@ -440,11 +461,14 @@ class DashboardService:
                     )
 
         for project in raw.projects:
+            proj_id = str(project.get("id") or "").strip()
             status = str(project.get("status", "")).strip().lower()
             due = _parse_date(project.get("deadline") or project.get("due_date"))
             if status not in COMPLETED_PROJECT_STATUSES and due is not None:
                 days_left = (due - today).days
                 if days_left < 0:
+                    if proj_id and ("project_delayed", proj_id) in covered_records:
+                        continue
                     alerts.append(
                         {
                             "id": f"project-delayed-{project.get('id', project.get('name'))}",
@@ -457,6 +481,8 @@ class DashboardService:
                         }
                     )
                 elif 0 <= days_left <= 7:
+                    if proj_id and ("project_deadline", proj_id) in covered_records:
+                        continue
                     alerts.append(
                         {
                             "id": f"project-deadline-{project.get('id', project.get('name'))}",
@@ -470,6 +496,9 @@ class DashboardService:
                     )
 
         for task in raw.tasks:
+            task_id = str(task.get("id") or "").strip()
+            if task_id and ("overdue_task", task_id) in covered_records:
+                continue
             status = str(task.get("status", "")).strip().lower()
             due = _parse_date(task.get("due_date"))
             if status not in COMPLETED_TASK_STATUSES and due is not None and due < today:
@@ -486,6 +515,9 @@ class DashboardService:
                 )
 
         for follow_up in raw.follow_ups:
+            fu_id = str(follow_up.get("id") or "").strip()
+            if fu_id and ("customer_follow_up", fu_id) in covered_records:
+                continue
             status = str(follow_up.get("status", "")).strip().lower()
             due = _parse_date(follow_up.get("due_date"))
             if status == "pending" and due is not None and due <= today:
@@ -506,6 +538,6 @@ class DashboardService:
                     }
                 )
 
-        severity_rank = {"high": 0, "medium": 1, "low": 2}
-        alerts.sort(key=lambda a: (severity_rank.get(a["severity"], 1), str(a.get("due_date") or "9999-12-31")))
+        severity_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        alerts.sort(key=lambda a: (severity_rank.get(a["severity"], 2), str(a.get("due_date") or "9999-12-31")))
         return alerts[:10]

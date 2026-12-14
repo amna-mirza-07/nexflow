@@ -4,9 +4,11 @@ import type { AlertSeverity, AttentionAlertItem } from '../../types/api';
 interface AttentionAlertsPanelProps {
   alerts: AttentionAlertItem[];
   isLoading: boolean;
+  onOpenPulse?: () => void;
 }
 
 const SEVERITY_BADGES: Record<AlertSeverity, string> = {
+  critical: 'bg-rose-100 text-rose-800 border-rose-300',
   high: 'bg-rose-50 text-rose-700 border-rose-200',
   medium: 'bg-amber-50 text-amber-700 border-amber-200',
   low: 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20',
@@ -15,6 +17,7 @@ const SEVERITY_BADGES: Record<AlertSeverity, string> = {
 export function AttentionAlertsPanel({
   alerts,
   isLoading,
+  onOpenPulse,
 }: AttentionAlertsPanelProps) {
   return (
     <section className="flex flex-col rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs">
@@ -27,10 +30,21 @@ export function AttentionAlertsPanel({
             Priority signals from Business Pulse and connected modules
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#7C6CF2]/12 px-2.5 py-1 text-xs font-medium text-[#7C6CF2]">
-          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-          Pulse
-        </span>
+        {onOpenPulse ? (
+          <button
+            type="button"
+            onClick={onOpenPulse}
+            className="inline-flex items-center gap-1 rounded-full bg-[#7C6CF2]/12 px-2.5 py-1 text-xs font-medium text-[#7C6CF2] transition hover:bg-[#7C6CF2]/20"
+          >
+            <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+            Open Pulse
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#7C6CF2]/12 px-2.5 py-1 text-xs font-medium text-[#7C6CF2]">
+            <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+            Pulse
+          </span>
+        )}
       </div>
 
       {isLoading ? (

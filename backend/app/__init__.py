@@ -1,6 +1,7 @@
 from flask import Flask
 
 from app.analytics import analytics_bp
+from app.automation import automation_bp
 from app.config import Config
 from app.copilot import copilot_bp
 from app.customers import customers_bp
@@ -8,9 +9,11 @@ from app.dashboard import dashboard_bp
 from app.extensions import cors
 from app.finance import finance_bp
 from app.projects import projects_bp
+from app.pulse import pulse_bp
 from app.routes import health_bp
 from app.sales import sales_bp
 from app.tasks import tasks_bp
+from app.team import team_bp
 
 
 def create_app(config_object=Config) -> Flask:
@@ -32,5 +35,8 @@ def create_app(config_object=Config) -> Flask:
     app.register_blueprint(finance_bp)
     app.register_blueprint(analytics_bp)
     app.register_blueprint(copilot_bp)
+    app.register_blueprint(pulse_bp)
+    app.register_blueprint(automation_bp)
+    app.register_blueprint(team_bp)
 
     return app

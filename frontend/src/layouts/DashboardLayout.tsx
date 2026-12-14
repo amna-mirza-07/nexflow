@@ -32,7 +32,10 @@ export type ActiveNavSection =
   | 'tasks'
   | 'finance'
   | 'analytics'
-  | 'copilot';
+  | 'pulse'
+  | 'copilot'
+  | 'automation'
+  | 'team';
 
 interface NavItem {
   id: string;
@@ -49,10 +52,10 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'tasks', label: 'Tasks', icon: CheckSquare, enabled: true },
   { id: 'finance', label: 'Financial Management', icon: Wallet, enabled: true },
   { id: 'analytics', label: 'Business Analytics', icon: BarChart3, enabled: true },
-  { id: 'pulse', label: 'Business Pulse', icon: Activity, enabled: false },
+  { id: 'pulse', label: 'Business Pulse', icon: Activity, enabled: true },
   { id: 'copilot', label: 'AI Business Copilot', icon: Sparkles, enabled: true },
-  { id: 'automation', label: 'Workflow Automation', icon: Workflow, enabled: false },
-  { id: 'team', label: 'Team Management', icon: UserCog, enabled: false },
+  { id: 'automation', label: 'Workflow Automation', icon: Workflow, enabled: true },
+  { id: 'team', label: 'Team Management', icon: UserCog, enabled: true },
   { id: 'documents', label: 'Documents', icon: FileText, enabled: false },
 ];
 
@@ -85,9 +88,21 @@ const PAGE_META: Record<ActiveNavSection, { title: string; subtitle: string }> =
     title: 'Business Analytics',
     subtitle: 'Cross-module performance trends, comparisons, and grounded insights',
   },
+  pulse: {
+    title: 'Business Pulse',
+    subtitle: 'Operational health score, early-warning risk detection, and recommended actions',
+  },
   copilot: {
     title: 'AI Business Copilot',
     subtitle: 'Read-only, evidence-backed answers grounded in your live NexFlow data',
+  },
+  automation: {
+    title: 'Workflow Automation',
+    subtitle: 'Visual trigger-condition-action workflows, templates, and execution logs',
+  },
+  team: {
+    title: 'Team Management',
+    subtitle: 'Workspace members, invitations, departments, role permissions, and audit logs',
   },
 };
 
@@ -120,7 +135,10 @@ export function DashboardLayout({
       id === 'tasks' ||
       id === 'finance' ||
       id === 'analytics' ||
-      id === 'copilot'
+      id === 'pulse' ||
+      id === 'copilot' ||
+      id === 'automation' ||
+      id === 'team'
     ) {
       onNavigate(id);
       setIsMobileOpen(false);

@@ -43,9 +43,10 @@ NexFlow intentionally adopts a **modular monolith** rather than microservices to
   - `projects/`
   - `tasks/`
   - `analytics/`
-  - `pulse/`
-  - `automation/`
+  - `pulse/` (implemented: rule-based operational health score, deduplicated risk alerts, status/history tracking across Finance, Projects, Tasks, Sales, and CRM)
+  - `automation/` (implemented: trigger-condition-action workflow engine, IF/ELSE branching, templates, execution history, deduplication, loop guard, and safe retries)
   - `copilot/` (implemented: read-only AI Business Copilot backed by Groq Chat Completions API and existing domain services)
+  - `team/` + `app/rbac.py` (implemented: 5-role RBAC permission matrix across 11 modules, workspace member directory, invitations, departments/teams, and audit logs)
 - Each domain module will encapsulate its own routes/blueprints, service logic, and data access helpers without cross-module database spaghetti.
 
 ## 4. Data, Storage, and AI

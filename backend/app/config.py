@@ -26,3 +26,11 @@ class Config:
         os.getenv("COPILOT_RATE_LIMIT_PER_MINUTE", "30")
     )
     COPILOT_AUTH_TOKEN = os.getenv("COPILOT_AUTH_TOKEN", "")
+    AUTOMATION_AUTH_TOKEN = os.getenv("AUTOMATION_AUTH_TOKEN", "")
+    TEAM_AUTH_TOKEN = os.getenv("TEAM_AUTH_TOKEN", "")
+    SMTP_HOST = os.getenv("SMTP_HOST", "")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "")
+    SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").strip().lower() != "false"

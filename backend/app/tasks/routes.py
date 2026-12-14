@@ -1,6 +1,8 @@
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request
 
+from app.automation.dispatcher import dispatch_domain_event
+
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -88,6 +90,16 @@ def list_tasks():
 @_handle_task_errors
 def create_task():
     created = _service().create_task(_json_body())
+    dispatch_domain_event(
+        "task.created",
+        {
+            "task": created,
+            "task_id": created.get("id"),
+            "project_id": created.get("project_id"),
+            "customer_id": created.get("customer_id"),
+        },
+        event_key=f"task.created:{created.get('id')}",
+    )
     return jsonify({"data": created}), 201
 
 
@@ -100,7 +112,19 @@ def get_task_detail(task_id: str):
 @tasks_bp.patch("/<task_id>")
 @_handle_task_errors
 def update_task(task_id: str):
-    updated = _service().update_task(task_id, _json_body())
+    body = _json_body()
+    updated = _service().update_task(task_id, body)
+    if "status" in body and updated.get("status") == "Completed":
+        dispatch_domain_event(
+            "task.completed",
+            {
+                "task": updated,
+                "task_id": updated.get("id"),
+                "project_id": updated.get("project_id"),
+                "customer_id": updated.get("customer_id"),
+            },
+            event_key=f"task.completed:{task_id}:{updated.get('updated_at', '')}",
+        )
     return jsonify({"data": updated}), 200
 
 
@@ -109,10 +133,26 @@ def update_task(task_id: str):
 def update_task_status(task_id: str):
     body = _json_body()
     result = _service().update_task_status(task_id, body.get("status"))
+    task_obj = result["task"]
+    if (
+        task_obj.get("status") == "Completed"
+        and result.get("previous_status") != "Completed"
+    ):
+        dispatch_domain_event(
+            "task.completed",
+            {
+                "task": task_obj,
+                "task_id": task_obj.get("id"),
+                "project_id": task_obj.get("project_id"),
+                "customer_id": task_obj.get("customer_id"),
+                "previous_status": result.get("previous_status"),
+            },
+            event_key=f"task.completed:{task_id}:{task_obj.get('updated_at', '')}",
+        )
     return (
         jsonify(
             {
-                "data": result["task"],
+                "data": task_obj,
                 "previous_status": result["previous_status"],
                 "project_progress_synced": result["project_progress_synced"],
             }

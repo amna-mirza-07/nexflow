@@ -1,6 +1,8 @@
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request
 
+from app.automation.dispatcher import dispatch_domain_event
+
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -83,6 +85,15 @@ def create_project():
     body = _json_body()
     allow_duplicate = bool(body.get("allow_duplicate", False))
     created = _service().create_project(body, allow_duplicate=allow_duplicate)
+    dispatch_domain_event(
+        "project.created",
+        {
+            "project": created,
+            "project_id": created.get("id"),
+            "customer_id": created.get("customer_id"),
+        },
+        event_key=f"project.created:{created.get('id')}",
+    )
     return jsonify({"data": created}), 201
 
 
@@ -95,7 +106,18 @@ def get_project_detail(project_id: str):
 @projects_bp.patch("/<project_id>")
 @_handle_project_errors
 def update_project(project_id: str):
-    updated = _service().update_project(project_id, _json_body())
+    body = _json_body()
+    updated = _service().update_project(project_id, body)
+    if "status" in body:
+        dispatch_domain_event(
+            "project.status_changed",
+            {
+                "project": updated,
+                "project_id": updated.get("id"),
+                "customer_id": updated.get("customer_id"),
+            },
+            event_key=f"project.status_changed:{project_id}:{updated.get('status')}:{updated.get('updated_at', '')}",
+        )
     return jsonify({"data": updated}), 200
 
 

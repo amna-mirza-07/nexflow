@@ -20,7 +20,7 @@ export interface RecentActivityItem {
   timestamp: string;
 }
 
-export type AlertSeverity = 'high' | 'medium' | 'low';
+export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
 
 export interface AttentionAlertItem {
   id: string;
@@ -1055,4 +1055,400 @@ export interface CopilotChatResponse {
   read_only: boolean;
   model: string;
   generated_at: string;
+}
+
+// ============================================================================
+// Business Pulse Types (Module 09)
+// ============================================================================
+
+export type PulseSeverity = 'Critical' | 'High' | 'Medium' | 'Low';
+export type PulseAlertStatus = 'Active' | 'Acknowledged' | 'Resolved' | 'Dismissed';
+export type PulseCategory = 'financial' | 'projects' | 'tasks' | 'sales' | 'crm';
+
+export interface PulseHealthPillar {
+  key: 'financial' | 'projects' | 'tasks' | 'sales_crm';
+  label: string;
+  score: number | null;
+  max_score: number;
+  status: string;
+  factors: string[];
+}
+
+export interface PulseHealthScore {
+  score: number | null;
+  max_score: number;
+  band: string;
+  summary: string;
+  pillars: PulseHealthPillar[];
+}
+
+export interface PulseAlert {
+  id: string;
+  workspace_id: string;
+  fingerprint: string;
+  severity: PulseSeverity;
+  status: PulseAlertStatus;
+  category: PulseCategory;
+  rule_code: string;
+  title: string;
+  description: string;
+  why_it_matters: string;
+  recommended_action: string;
+  module: string;
+  module_section:
+    | 'dashboard'
+    | 'customers'
+    | 'sales'
+    | 'projects'
+    | 'tasks'
+    | 'finance'
+    | 'analytics'
+    | 'pulse'
+    | 'copilot';
+  record_type: string | null;
+  record_id: string | null;
+  record_label: string;
+  metric_value: string;
+  due_date: string | null;
+  first_detected_at: string;
+  last_detected_at: string;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  resolved_by: 'auto' | 'user' | null;
+  last_condition_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PulseSummary {
+  total_open: number;
+  active_count: number;
+  acknowledged_count: number;
+  resolved_count: number;
+  dismissed_count: number;
+  total_history: number;
+  by_severity: Record<PulseSeverity, number>;
+  by_category: Record<PulseCategory, number>;
+}
+
+export interface PulseOverviewResponse {
+  health: PulseHealthScore;
+  summary: PulseSummary;
+  alerts: PulseAlert[];
+  history: PulseAlert[];
+  alerts_persistence_ready: boolean;
+  last_scanned_at: string;
+  currency: string;
+}
+
+export interface PulseAlertsListResponse {
+  data: PulseAlert[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    alerts_persistence_ready: boolean;
+  };
+  summary: PulseSummary;
+}
+
+export interface PulseAlertStatusUpdateResponse {
+  data: PulseAlert;
+  previous_status: string;
+}
+
+// ============================================================================
+// Workflow Automation Types (Module 10)
+// ============================================================================
+
+export type WorkflowStatus = 'Draft' | 'Active' | 'Inactive';
+
+export type WorkflowTriggerEvent =
+  | 'customer.created'
+  | 'lead.created'
+  | 'lead.status_changed'
+  | 'project.created'
+  | 'project.status_changed'
+  | 'task.created'
+  | 'task.completed'
+  | 'invoice.created'
+  | 'invoice.payment_status_changed'
+  | 'follow_up.due'
+  | 'manual.triggered';
+
+export type ConditionOperator =
+  | 'equals'
+  | 'not_equals'
+  | 'contains'
+  | 'not_contains'
+  | 'greater_than'
+  | 'greater_or_equal'
+  | 'less_than'
+  | 'less_or_equal'
+  | 'is_empty'
+  | 'is_not_empty'
+  | 'in';
+
+export type WorkflowActionType =
+  | 'create_task'
+  | 'assign_task'
+  | 'create_follow_up'
+  | 'update_record'
+  | 'send_notification';
+
+export interface AutomationConditionRule {
+  field: string;
+  operator: ConditionOperator;
+  value: string;
+}
+
+export interface AutomationConditionGroup {
+  logic: 'AND' | 'OR';
+  rules: AutomationConditionRule[];
+}
+
+export interface AutomationAction {
+  type: WorkflowActionType;
+  title?: string;
+  description?: string;
+  priority?: 'Low' | 'Medium' | 'High' | 'Urgent';
+  due_in_days?: number;
+  assigned_to?: string;
+  task_id?: string;
+  notes?: string;
+  record_type?: 'customer' | 'lead' | 'project' | 'task';
+  record_id?: string;
+  fields?: Record<string, string>;
+  severity?: 'Critical' | 'High' | 'Medium' | 'Low';
+}
+
+export interface AutomationWorkflow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string;
+  status: WorkflowStatus;
+  trigger_event: WorkflowTriggerEvent;
+  trigger_config: Record<string, string>;
+  conditions: AutomationConditionGroup;
+  actions: AutomationAction[];
+  else_actions: AutomationAction[];
+  template_key: string | null;
+  requires_confirmation: boolean;
+  execution_count: number;
+  success_count: number;
+  failure_count: number;
+  last_executed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutomationWorkflowInput {
+  name: string;
+  description?: string;
+  status?: WorkflowStatus;
+  trigger_event: WorkflowTriggerEvent;
+  trigger_config?: Record<string, string>;
+  conditions?: AutomationConditionGroup;
+  actions: AutomationAction[];
+  else_actions?: AutomationAction[];
+  template_key?: string | null;
+  requires_confirmation?: boolean;
+}
+
+export type ExecutionStatus = 'Success' | 'Failed' | 'Skipped' | 'Pending Confirmation';
+
+export interface AutomationActionResult {
+  step?: number;
+  type: string;
+  status: string;
+  record_id?: string | null;
+  summary?: string;
+  persisted_to_pulse?: boolean;
+}
+
+export interface AutomationExecution {
+  id: string;
+  workspace_id: string;
+  workflow_id: string;
+  workflow_name: string;
+  trigger_event: string;
+  trigger_payload: Record<string, unknown>;
+  event_key: string;
+  status: ExecutionStatus;
+  branch_taken: 'THEN' | 'ELSE' | 'NONE';
+  condition_matched: boolean;
+  action_results: AutomationActionResult[];
+  error_message: string | null;
+  is_manual: boolean;
+  retry_count: number;
+  parent_execution_id: string | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface AutomationOverviewResponse {
+  summary: {
+    total_workflows: number;
+    active_workflows: number;
+    inactive_workflows: number;
+    draft_workflows: number;
+    total_executions: number;
+    successful_executions: number;
+    failed_executions: number;
+    pending_confirmations: number;
+  };
+  recent_executions: AutomationExecution[];
+  persistence_ready: boolean;
+  role: string;
+  can_edit: boolean;
+}
+
+export interface AutomationTriggerMeta {
+  id: WorkflowTriggerEvent;
+  label: string;
+  module: string;
+  description: string;
+  sample_fields: string[];
+}
+
+export interface AutomationTemplate {
+  key: string;
+  name: string;
+  description: string;
+  trigger_event: WorkflowTriggerEvent;
+  trigger_config: Record<string, string>;
+  conditions: AutomationConditionGroup;
+  actions: AutomationAction[];
+  else_actions: AutomationAction[];
+  requires_confirmation: boolean;
+}
+
+export interface AutomationTemplatesResponse {
+  templates: AutomationTemplate[];
+  triggers: AutomationTriggerMeta[];
+  operators: Array<{ id: ConditionOperator; label: string }>;
+  actions: Array<{
+    id: WorkflowActionType;
+    label: string;
+    description: string;
+    consequential: boolean;
+  }>;
+}
+
+// ============================================================================
+// Team Management & RBAC Types (Module 11)
+// ============================================================================
+
+export type WorkspaceRole = 'Owner' | 'Admin' | 'Manager' | 'Member' | 'Viewer';
+export type TeamMemberStatus = 'Active' | 'Inactive';
+export type InvitationStatus = 'Pending' | 'Accepted' | 'Expired' | 'Revoked';
+
+export interface ModulePermissionFlags {
+  can_view: boolean;
+  can_create: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+  can_manage: boolean;
+}
+
+export interface TeamMember {
+  id: string;
+  workspace_id: string;
+  full_name: string;
+  email: string;
+  job_title: string;
+  phone: string;
+  role: WorkspaceRole;
+  team_id: string | null;
+  team_name: string | null;
+  department: string | null;
+  status: TeamMemberStatus;
+  joined_at: string;
+  last_active_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamInvitation {
+  id: string;
+  workspace_id: string;
+  email: string;
+  full_name: string;
+  role: WorkspaceRole;
+  team_id: string | null;
+  team_name: string | null;
+  token: string;
+  status: InvitationStatus;
+  email_sent: boolean;
+  email_delivery_status: 'sent' | 'not_configured' | 'failed';
+  invited_by_id: string | null;
+  invited_by_name: string;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  resend_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamDepartment {
+  id: string;
+  workspace_id: string;
+  name: string;
+  department: string;
+  description: string;
+  lead_member_id: string | null;
+  lead_name: string | null;
+  member_count: number;
+  members: Array<{
+    id: string;
+    full_name: string;
+    email: string;
+    role: WorkspaceRole;
+    status: TeamMemberStatus;
+  }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamActivityLog {
+  id: string;
+  workspace_id: string;
+  actor_member_id: string | null;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  target_type: 'member' | 'invitation' | 'team' | 'permission';
+  target_id: string | null;
+  target_label: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TeamOverviewResponse {
+  summary: {
+    total_members: number;
+    active_members: number;
+    inactive_members: number;
+    pending_invitations: number;
+    teams_count: number;
+    role_counts: Record<WorkspaceRole, number>;
+  };
+  recent_activity: TeamActivityLog[];
+  persistence_ready: boolean;
+  actor: {
+    id: string | null;
+    name: string;
+    role: WorkspaceRole;
+    permissions: Record<string, ModulePermissionFlags>;
+  };
+}
+
+export interface TeamPermissionsResponse {
+  roles: WorkspaceRole[];
+  modules: Array<{ key: string; label: string }>;
+  matrix: Record<WorkspaceRole, Record<string, ModulePermissionFlags>>;
+  can_manage: boolean;
+  persistence_ready: boolean;
 }

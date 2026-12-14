@@ -1,6 +1,8 @@
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request
 
+from app.automation.dispatcher import dispatch_domain_event
+
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -80,6 +82,18 @@ def get_opportunity_detail(lead_id: str):
 @_handle_sales_errors
 def update_opportunity_stage(lead_id: str):
     result = _service().update_stage(lead_id, _json_body())
+    opp = result.get("opportunity") or {}
+    if opp.get("status") != result.get("previous_status"):
+        dispatch_domain_event(
+            "lead.status_changed",
+            {
+                "lead": opp,
+                "lead_id": opp.get("id"),
+                "customer_id": opp.get("customer_id"),
+                "previous_status": result.get("previous_status"),
+            },
+            event_key=f"lead.status_changed:{lead_id}:{opp.get('status')}:{opp.get('updated_at', '')}",
+        )
     return jsonify({"data": result}), 200
 
 

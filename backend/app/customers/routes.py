@@ -1,6 +1,8 @@
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request
 
+from app.automation.dispatcher import dispatch_domain_event
+
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -70,6 +72,11 @@ def list_customers():
 @_handle_crm_errors
 def create_customer():
     created = _service().create_customer(_json_body())
+    dispatch_domain_event(
+        "customer.created",
+        {"customer": created, "customer_id": created.get("id")},
+        event_key=f"customer.created:{created.get('id')}",
+    )
     return jsonify({"data": created}), 201
 
 
@@ -135,6 +142,15 @@ def list_leads():
 @_handle_crm_errors
 def create_lead():
     created = _service().create_lead(_json_body())
+    dispatch_domain_event(
+        "lead.created",
+        {
+            "lead": created,
+            "lead_id": created.get("id"),
+            "customer_id": created.get("customer_id"),
+        },
+        event_key=f"lead.created:{created.get('id')}",
+    )
     return jsonify({"data": created}), 201
 
 
@@ -148,7 +164,18 @@ def get_lead_detail(lead_id: str):
 @customers_bp.patch("/leads/<lead_id>")
 @_handle_crm_errors
 def update_lead(lead_id: str):
-    updated = _service().update_lead(lead_id, _json_body())
+    body = _json_body()
+    updated = _service().update_lead(lead_id, body)
+    if "status" in body:
+        dispatch_domain_event(
+            "lead.status_changed",
+            {
+                "lead": updated,
+                "lead_id": updated.get("id"),
+                "customer_id": updated.get("customer_id"),
+            },
+            event_key=f"lead.status_changed:{lead_id}:{updated.get('status')}:{updated.get('updated_at', '')}",
+        )
     return jsonify({"data": updated}), 200
 
 

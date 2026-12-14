@@ -557,6 +557,7 @@ export function DashboardPage({
           <AttentionAlertsPanel
             alerts={data?.attention_alerts ?? []}
             isLoading={isLoading}
+            onOpenPulse={() => onNavigate('pulse')}
           />
         </div>
 
