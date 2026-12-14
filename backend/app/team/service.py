@@ -4,6 +4,7 @@ import secrets
 import smtplib
 from typing import Any
 
+from app.config import parse_cors_origins
 from app.customers.service import (
     CrmConflictError,
     CrmNotFoundError,
@@ -193,6 +194,11 @@ class TeamService:
             if configured
             else None
         )
+        configured_origins = parse_cors_origins(config.get("CORS_ORIGINS"))
+        frontend_app_url = str(config.get("FRONTEND_APP_URL") or "").strip().rstrip("/")
+        if not frontend_app_url:
+            frontend_app_url = configured_origins[0] if configured_origins else "http://localhost:5173"
+
         return cls(
             repository=repo,
             workspace_id=workspace_id,
@@ -207,7 +213,7 @@ class TeamService:
                 "SMTP_PASSWORD": config.get("SMTP_PASSWORD", ""),
                 "SMTP_FROM_EMAIL": config.get("SMTP_FROM_EMAIL", ""),
                 "SMTP_USE_TLS": config.get("SMTP_USE_TLS", True),
-                "FRONTEND_APP_URL": config.get("CORS_ORIGINS", "http://localhost:5173"),
+                "FRONTEND_APP_URL": frontend_app_url,
             },
         )
 

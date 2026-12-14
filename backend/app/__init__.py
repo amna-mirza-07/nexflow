@@ -2,7 +2,7 @@ from flask import Flask
 
 from app.analytics import analytics_bp
 from app.automation import automation_bp
-from app.config import Config
+from app.config import Config, parse_cors_origins
 from app.copilot import copilot_bp
 from app.customers import customers_bp
 from app.dashboard import dashboard_bp
@@ -21,9 +21,23 @@ def create_app(config_object=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_object)
 
+    origins = parse_cors_origins(app.config.get("CORS_ORIGINS"))
     cors.init_app(
         app,
-        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
+        resources={
+            r"/api/*": {
+                "origins": origins or ["http://localhost:5173"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                "allow_headers": [
+                    "Content-Type",
+                    "Authorization",
+                    "X-Workspace-Id",
+                    "X-User-Role",
+                    "X-Actor-Id",
+                    "X-Actor-Name",
+                ],
+            }
+        },
     )
 
     app.register_blueprint(health_bp)

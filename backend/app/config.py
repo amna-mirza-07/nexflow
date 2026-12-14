@@ -1,12 +1,24 @@
 import os
 
 
+def parse_cors_origins(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    """Parse comma-separated or list-valued CORS origins into normalized origin strings."""
+    if raw is None:
+        return []
+    if isinstance(raw, (list, tuple)):
+        items = [str(item).strip().rstrip("/") for item in raw]
+    else:
+        items = [item.strip().rstrip("/") for item in str(raw).split(",")]
+    return [item for item in items if item]
+
+
 class Config:
     """Base configuration loaded from environment variables."""
 
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "dev-insecure-placeholder-key")
     CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+    FRONTEND_APP_URL = os.getenv("FRONTEND_APP_URL", "")
     DEFAULT_WORKSPACE_ID = os.getenv(
         "DEFAULT_WORKSPACE_ID", "00000000-0000-0000-0000-000000000001"
     )
