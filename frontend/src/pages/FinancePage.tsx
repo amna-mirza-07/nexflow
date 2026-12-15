@@ -1,3 +1,4 @@
+import { useRecordLink } from '../hooks/useRecordLink';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -127,6 +128,7 @@ export function FinancePage({
     []
   );
   const [viewingInvoiceId, setViewingInvoiceId] = useState<string | null>(null);
+  useRecordLink('finance', setViewingInvoiceId);
   const [paymentTarget, setPaymentTarget] = useState<Invoice | null>(null);
   const [deleteInvoiceTarget, setDeleteInvoiceTarget] =
     useState<Invoice | null>(null);
@@ -258,7 +260,7 @@ export function FinancePage({
   };
 
   const handleConfirmDeleteInvoice = async () => {
-    if (!deleteInvoiceTarget) return;
+    if (!deleteInvoiceTarget || isDeleting) return;
     setIsDeleting(true);
     setActionError(null);
     try {
@@ -287,7 +289,7 @@ export function FinancePage({
   };
 
   const handleConfirmDeleteExpense = async () => {
-    if (!deleteExpenseTarget) return;
+    if (!deleteExpenseTarget || isDeleting) return;
     setIsDeleting(true);
     setActionError(null);
     try {
@@ -314,14 +316,10 @@ export function FinancePage({
     <DashboardLayout activeNav="finance" onNavigate={onNavigate}>
       <div className="space-y-6">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs md:flex-row md:items-center">
+        <section className="flex flex-col justify-between gap-4 nf-section-head md:flex-row md:items-center">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#101C35]">
-              Financial Management
-            </h2>
-            <p className="mt-1 text-sm text-[#8B91A8]">
-              Create invoices, record customer payments, track expenses, and monitor real net profit.
-            </p>
+            <h1 className="nf-module-title">Finance</h1>
+            <p className="mt-1 text-sm text-nf-muted">Invoices, payments and expenses</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -329,7 +327,7 @@ export function FinancePage({
               type="button"
               onClick={() => loadAll()}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#8B91A8]/30 bg-white px-3.5 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-nf-muted/30 bg-white px-3.5 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -342,7 +340,7 @@ export function FinancePage({
                 setEditingExpense(null);
                 setExpenseModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/5 px-3.5 py-2 text-xs font-medium text-[#2563EB] hover:bg-[#2563EB]/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-nf-action/30 bg-nf-action/5 px-3.5 py-2 text-xs font-medium text-nf-action hover:bg-nf-action/10"
             >
               <Receipt className="h-3.5 w-3.5" />
               Record Expense
@@ -354,7 +352,7 @@ export function FinancePage({
                 setEditingInvoiceItems([]);
                 setInvoiceModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-nf-active"
             >
               <Plus className="h-4 w-4" />
               Create Invoice
@@ -368,36 +366,37 @@ export function FinancePage({
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           <KpiCard
+            unavailable={!!error}
             title="Total Revenue"
             formattedValue={formatCurrency(overview?.total_revenue, currency)}
             hasValue={overview !== null}
             description="Cash actually collected from invoice payments"
             icon={TrendingUp}
-            accent="cyan"
             isLoading={isLoading}
             emptyLabel="No payments recorded yet"
           />
           <KpiCard
+            unavailable={!!error}
             title="Total Expenses"
             formattedValue={formatCurrency(overview?.total_expenses, currency)}
             hasValue={overview !== null}
             description="Recorded business operating expenses"
             icon={CreditCard}
-            accent="navy"
             isLoading={isLoading}
             emptyLabel="No expenses recorded yet"
           />
           <KpiCard
+            unavailable={!!error}
             title="Net Profit"
             formattedValue={formatCurrency(overview?.net_profit, currency)}
             hasValue={overview !== null}
             description="Total revenue minus total expenses"
             icon={DollarSign}
-            accent="blue"
             isLoading={isLoading}
             emptyLabel="No activity recorded yet"
           />
           <KpiCard
+            unavailable={!!error}
             title="Outstanding Invoices"
             formattedValue={formatCurrency(
               overview?.outstanding_invoice_amount,
@@ -408,7 +407,6 @@ export function FinancePage({
               overview?.unpaid_invoices_count
             )} unpaid • ${formatInteger(overview?.paid_invoices_count)} paid`}
             icon={FileText}
-            accent="violet"
             isLoading={isLoading}
             emptyLabel="No outstanding invoices"
           />
@@ -418,7 +416,7 @@ export function FinancePage({
         {(error || actionError) && (
           <div
             role="alert"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
@@ -442,16 +440,16 @@ export function FinancePage({
           data={hasTrendActivity ? overview?.monthly_trends ?? [] : []}
           currency={currency}
           isLoading={isLoading}
-          databaseConfigured={true}
+          databaseConfigured={!!overview}
         />
 
         {/* Workspace Tabs */}
-        <section className="rounded-xl border border-[#8B91A8]/20 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8B91A8]/15 px-5 py-3.5">
+        <section className="rounded-lg border border-nf-muted/15 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-nf-muted/15 px-5 py-3.5">
             <div
               role="tablist"
               aria-label="Financial records"
-              className="inline-flex rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB] p-0.5"
+              className="inline-flex rounded-lg border border-nf-muted/25 bg-nf-canvas p-0.5"
             >
               <button
                 type="button"
@@ -460,8 +458,8 @@ export function FinancePage({
                 onClick={() => setActiveTab('invoices')}
                 className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'invoices'
-                    ? 'bg-white text-[#101C35] shadow-xs'
-                    : 'text-[#8B91A8] hover:text-[#101C35]'
+                    ? 'bg-white text-nf-ink'
+                    : 'text-nf-muted hover:text-nf-ink'
                 }`}
               >
                 Invoices ({totalInvoices})
@@ -473,8 +471,8 @@ export function FinancePage({
                 onClick={() => setActiveTab('expenses')}
                 className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'expenses'
-                    ? 'bg-white text-[#101C35] shadow-xs'
-                    : 'text-[#8B91A8] hover:text-[#101C35]'
+                    ? 'bg-white text-nf-ink'
+                    : 'text-nf-muted hover:text-nf-ink'
                 }`}
               >
                 Expenses ({totalExpensesCount})
@@ -482,7 +480,7 @@ export function FinancePage({
             </div>
 
             {overview && activeTab === 'invoices' && (
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8B91A8]">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-nf-muted">
                 <span>Drafts: {overview.draft_invoices_count}</span>
                 <span>Unpaid: {overview.unpaid_invoices_count}</span>
                 <span>Paid: {overview.paid_invoices_count}</span>
@@ -500,13 +498,13 @@ export function FinancePage({
               {/* Invoice Filters */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
                 <div className="relative xl:col-span-2">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8B91A8]" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-nf-muted" />
                   <input
                     type="search"
                     value={invSearch}
                     onChange={(e) => setInvSearch(e.target.value)}
                     placeholder="Search invoice #, title, customer, or project..."
-                    className="w-full rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB]/50 py-2 pr-3 pl-9 text-xs text-[#101C35] placeholder:text-[#8B91A8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-nf-muted/25 bg-nf-canvas/50 py-2 pr-3 pl-9 text-xs text-nf-ink placeholder:text-nf-muted focus:border-nf-action focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -514,7 +512,7 @@ export function FinancePage({
                   aria-label="Filter invoices by status"
                   value={invStatus}
                   onChange={(e) => setInvStatus(e.target.value)}
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="">All Statuses</option>
                   {INVOICE_STATUSES.map((s) => (
@@ -528,7 +526,7 @@ export function FinancePage({
                   aria-label="Filter invoices by customer"
                   value={invCustomer}
                   onChange={(e) => setInvCustomer(e.target.value)}
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="">All Customers</option>
                   {customers.map((c) => (
@@ -539,24 +537,24 @@ export function FinancePage({
                 </select>
 
                 <div className="flex items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#8B91A8]/25 px-2.5 py-2 text-xs text-[#101C35]">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-nf-muted/25 px-2.5 py-2 text-xs text-nf-ink">
                     <input
                       type="checkbox"
                       checked={invOverdueOnly}
                       onChange={(e) => setInvOverdueOnly(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded text-[#2563EB]"
+                      className="h-3.5 w-3.5 rounded text-nf-action"
                     />
                     <span>Overdue</span>
                   </label>
                   <div className="relative flex-1">
-                    <ArrowUpDown className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#8B91A8]" />
+                    <ArrowUpDown className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-nf-muted" />
                     <select
                       aria-label="Sort invoices"
                       value={invSort}
                       onChange={(e) =>
                         setInvSort(e.target.value as InvoiceSortOption)
                       }
-                      className="w-full rounded-lg border border-[#8B91A8]/25 bg-white py-2 pr-2.5 pl-8 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="w-full rounded-lg border border-nf-muted/25 bg-white py-2 pr-2.5 pl-8 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     >
                       <option value="created_at:desc">Newest</option>
                       <option value="due_date:asc">Due Soonest</option>
@@ -574,17 +572,17 @@ export function FinancePage({
                   {[1, 2, 3].map((r) => (
                     <div
                       key={r}
-                      className="h-12 animate-pulse rounded-lg bg-[#F5F7FB]"
+                      className="h-12 animate-pulse rounded-lg bg-nf-canvas"
                     />
                   ))}
                 </div>
-              ) : invoices.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/40 px-6 py-12 text-center">
-                  <FileText className="mx-auto h-8 w-8 text-[#2563EB]" />
-                  <h3 className="mt-3 text-sm font-semibold text-[#101C35]">
+              ) : error && invoices.length === 0 ? <p className="nf-unavailable">Records unavailable</p> : invoices.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-nf-muted/30 bg-nf-canvas/40 px-6 py-12 text-center">
+                  <FileText className="mx-auto h-8 w-8 text-nf-action" />
+                  <h3 className="mt-3 text-sm font-semibold text-nf-ink">
                     No invoices found
                   </h3>
-                  <p className="mx-auto mt-1 max-w-md text-xs text-[#8B91A8]">
+                  <p className="mx-auto mt-1 max-w-md text-xs text-nf-muted">
                     Create your first customer invoice or generate a draft invoice from a Won sales deal.
                   </p>
                   <button
@@ -594,7 +592,7 @@ export function FinancePage({
                       setEditingInvoiceItems([]);
                       setInvoiceModalOpen(true);
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active"
                   >
                     <Plus className="h-4 w-4" />
                     Create Invoice
@@ -605,7 +603,7 @@ export function FinancePage({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#8B91A8]/15 bg-[#F5F7FB]/80 text-[11px] font-semibold uppercase tracking-wide text-[#8B91A8]">
+                        <tr className="border-b border-nf-muted/15 bg-nf-canvas/80 text-[11px] font-semibold uppercase tracking-wide text-nf-muted">
                           <th className="px-3.5 py-3">Invoice</th>
                           <th className="px-3.5 py-3">Customer / Project</th>
                           <th className="px-3.5 py-3">Due Date</th>
@@ -616,7 +614,7 @@ export function FinancePage({
                           <th className="px-3.5 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#8B91A8]/15">
+                      <tbody className="divide-y divide-nf-muted/15">
                         {invoices.map((inv) => {
                           const canPay =
                             inv.status !== 'Cancelled' &&
@@ -625,28 +623,28 @@ export function FinancePage({
                           return (
                             <tr
                               key={inv.id}
-                              className="transition-colors hover:bg-[#F5F7FB]/60"
+                              className="transition-colors hover:bg-nf-canvas/60"
                             >
                               <td className="px-3.5 py-3">
                                 <button
                                   type="button"
                                   onClick={() => setViewingInvoiceId(inv.id)}
-                                  className="font-semibold text-[#101C35] hover:text-[#2563EB]"
+                                  className="font-semibold text-nf-ink hover:text-nf-action"
                                 >
                                   {inv.invoice_number}
                                 </button>
                                 {inv.title && (
-                                  <p className="mt-0.5 text-[11px] text-[#8B91A8]">
+                                  <p className="mt-0.5 text-[11px] text-nf-muted">
                                     {inv.title}
                                   </p>
                                 )}
                               </td>
                               <td className="px-3.5 py-3">
-                                <p className="font-medium text-[#101C35]">
+                                <p className="font-medium text-nf-ink">
                                   {inv.customer_name || '—'}
                                 </p>
                                 {inv.project_name && (
-                                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#2563EB]">
+                                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-nf-action">
                                     <FolderKanban className="h-3 w-3" />
                                     {inv.project_name}
                                   </p>
@@ -657,7 +655,7 @@ export function FinancePage({
                                   className={`inline-flex items-center gap-1 font-medium ${
                                     inv.is_overdue
                                       ? 'text-rose-600'
-                                      : 'text-[#101C35]'
+                                      : 'text-nf-ink'
                                   }`}
                                 >
                                   {inv.is_overdue && (
@@ -668,18 +666,18 @@ export function FinancePage({
                               </td>
                               <td className="px-3.5 py-3">
                                 <span
-                                  className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${INVOICE_STATUS_BADGE[inv.status]}`}
+                                  className={`inline-block rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${INVOICE_STATUS_BADGE[inv.status]}`}
                                 >
                                   {inv.status}
                                 </span>
                               </td>
-                              <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-[#101C35]">
+                              <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-nf-ink">
                                 {formatCurrency(inv.total_amount, currency)}
                               </td>
                               <td className="px-3.5 py-3 text-right tabular-nums text-emerald-700">
                                 {formatCurrency(inv.paid_amount, currency)}
                               </td>
-                              <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-[#2563EB]">
+                              <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-nf-action">
                                 {formatCurrency(inv.balance_due, currency)}
                               </td>
                               <td className="px-3.5 py-3 text-right">
@@ -688,7 +686,7 @@ export function FinancePage({
                                     <button
                                       type="button"
                                       onClick={() => setPaymentTarget(inv)}
-                                      className="rounded-lg border border-[#2563EB]/25 bg-[#2563EB]/5 px-2 py-1 text-[11px] font-medium text-[#2563EB] hover:bg-[#2563EB]/10"
+                                      className="rounded-lg border border-nf-action/25 bg-nf-action/5 px-2 py-1 text-[11px] font-medium text-nf-action hover:bg-nf-action/10"
                                     >
                                       Pay
                                     </button>
@@ -697,15 +695,15 @@ export function FinancePage({
                                     type="button"
                                     onClick={() => setViewingInvoiceId(inv.id)}
                                     aria-label={`View ${inv.invoice_number}`}
-                                    className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+                                    className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
                                   >
                                     <Eye className="h-4 w-4" />
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => setDeleteInvoiceTarget(inv)}
+                                    onClick={() => { setActionError(null); setDeleteInvoiceTarget(inv); }}
                                     aria-label={`Delete ${inv.invoice_number}`}
-                                    className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-rose-50 hover:text-rose-600"
+                                    className="rounded-lg p-1.5 text-nf-muted hover:bg-rose-50 hover:text-rose-600"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -719,7 +717,7 @@ export function FinancePage({
                   </div>
 
                   {invTotalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-[#8B91A8]/15 pt-3 text-xs text-[#8B91A8]">
+                    <div className="flex items-center justify-between border-t border-nf-muted/15 pt-3 text-xs text-nf-muted">
                       <span>
                         Page {invPage} of {invTotalPages} ({totalInvoices} invoices)
                       </span>
@@ -728,7 +726,7 @@ export function FinancePage({
                           type="button"
                           disabled={invPage <= 1}
                           onClick={() => setInvPage((p) => Math.max(1, p - 1))}
-                          className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] disabled:opacity-40"
+                          className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -738,7 +736,7 @@ export function FinancePage({
                           onClick={() =>
                             setInvPage((p) => Math.min(invTotalPages, p + 1))
                           }
-                          className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] disabled:opacity-40"
+                          className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink disabled:opacity-40"
                         >
                           Next
                         </button>
@@ -753,13 +751,13 @@ export function FinancePage({
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
                 <div className="relative xl:col-span-2">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8B91A8]" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-nf-muted" />
                   <input
                     type="search"
                     value={expSearch}
                     onChange={(e) => setExpSearch(e.target.value)}
                     placeholder="Search expenses, notes, or projects..."
-                    className="w-full rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB]/50 py-2 pr-3 pl-9 text-xs text-[#101C35] placeholder:text-[#8B91A8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-nf-muted/25 bg-nf-canvas/50 py-2 pr-3 pl-9 text-xs text-nf-ink placeholder:text-nf-muted focus:border-nf-action focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -767,7 +765,7 @@ export function FinancePage({
                   aria-label="Filter expenses by category"
                   value={expCategory}
                   onChange={(e) => setExpCategory(e.target.value)}
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="">All Categories</option>
                   {EXPENSE_CATEGORIES.map((c) => (
@@ -781,7 +779,7 @@ export function FinancePage({
                   aria-label="Filter expenses by payment method"
                   value={expMethod}
                   onChange={(e) => setExpMethod(e.target.value)}
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="">All Methods</option>
                   {PAYMENT_METHODS.map((m) => (
@@ -797,14 +795,14 @@ export function FinancePage({
                     aria-label="Expenses from date"
                     value={expDateFrom}
                     onChange={(e) => setExpDateFrom(e.target.value)}
-                    className="w-full rounded-lg border border-[#8B91A8]/25 px-2 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                    className="w-full rounded-lg border border-nf-muted/25 px-2 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                   />
                   <input
                     type="date"
                     aria-label="Expenses to date"
                     value={expDateTo}
                     onChange={(e) => setExpDateTo(e.target.value)}
-                    className="w-full rounded-lg border border-[#8B91A8]/25 px-2 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                    className="w-full rounded-lg border border-nf-muted/25 px-2 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                   />
                 </div>
 
@@ -814,7 +812,7 @@ export function FinancePage({
                   onChange={(e) =>
                     setExpSort(e.target.value as ExpenseSortOption)
                   }
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="expense_date:desc">Newest Date</option>
                   <option value="expense_date:asc">Oldest Date</option>
@@ -828,17 +826,17 @@ export function FinancePage({
                   {[1, 2, 3].map((r) => (
                     <div
                       key={r}
-                      className="h-12 animate-pulse rounded-lg bg-[#F5F7FB]"
+                      className="h-12 animate-pulse rounded-lg bg-nf-canvas"
                     />
                   ))}
                 </div>
-              ) : expenses.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/40 px-6 py-12 text-center">
-                  <Receipt className="mx-auto h-8 w-8 text-[#2563EB]" />
-                  <h3 className="mt-3 text-sm font-semibold text-[#101C35]">
+              ) : error && expenses.length === 0 ? <p className="nf-unavailable">Records unavailable</p> : expenses.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-nf-muted/30 bg-nf-canvas/40 px-6 py-12 text-center">
+                  <Receipt className="mx-auto h-8 w-8 text-nf-action" />
+                  <h3 className="mt-3 text-sm font-semibold text-nf-ink">
                     No expenses recorded
                   </h3>
-                  <p className="mx-auto mt-1 max-w-md text-xs text-[#8B91A8]">
+                  <p className="mx-auto mt-1 max-w-md text-xs text-nf-muted">
                     Record software subscriptions, contractor payments, or operating costs to track monthly cash burn and net profit.
                   </p>
                   <button
@@ -847,7 +845,7 @@ export function FinancePage({
                       setEditingExpense(null);
                       setExpenseModalOpen(true);
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active"
                   >
                     <Plus className="h-4 w-4" />
                     Record Expense
@@ -858,7 +856,7 @@ export function FinancePage({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#8B91A8]/15 bg-[#F5F7FB]/80 text-[11px] font-semibold uppercase tracking-wide text-[#8B91A8]">
+                        <tr className="border-b border-nf-muted/15 bg-nf-canvas/80 text-[11px] font-semibold uppercase tracking-wide text-nf-muted">
                           <th className="px-3.5 py-3">Date</th>
                           <th className="px-3.5 py-3">Description</th>
                           <th className="px-3.5 py-3">Category</th>
@@ -868,37 +866,37 @@ export function FinancePage({
                           <th className="px-3.5 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#8B91A8]/15">
+                      <tbody className="divide-y divide-nf-muted/15">
                         {expenses.map((exp) => (
                           <tr
                             key={exp.id}
-                            className="transition-colors hover:bg-[#F5F7FB]/60"
+                            className="transition-colors hover:bg-nf-canvas/60"
                           >
-                            <td className="px-3.5 py-3 text-[#101C35]">
+                            <td className="px-3.5 py-3 text-nf-ink">
                               {formatShortDate(exp.expense_date)}
                             </td>
                             <td className="px-3.5 py-3">
-                              <p className="font-semibold text-[#101C35]">
+                              <p className="font-semibold text-nf-ink">
                                 {exp.description}
                               </p>
                               {exp.notes && (
-                                <p className="mt-0.5 text-[11px] text-[#8B91A8]">
+                                <p className="mt-0.5 text-[11px] text-nf-muted">
                                   {exp.notes}
                                 </p>
                               )}
                             </td>
                             <td className="px-3.5 py-3">
-                              <span className="rounded-full border border-[#8B91A8]/25 bg-[#F5F7FB] px-2.5 py-0.5 text-[11px] font-medium text-[#101C35]">
+                              <span className="rounded-md border border-nf-muted/25 bg-nf-canvas px-2.5 py-0.5 text-[11px] font-medium text-nf-ink">
                                 {exp.category}
                               </span>
                             </td>
-                            <td className="px-3.5 py-3 text-[#8B91A8]">
+                            <td className="px-3.5 py-3 text-nf-muted">
                               {exp.payment_method}
                             </td>
-                            <td className="px-3.5 py-3 text-[#101C35]">
+                            <td className="px-3.5 py-3 text-nf-ink">
                               {exp.project_name || exp.customer_name || '—'}
                             </td>
-                            <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-[#101C35]">
+                            <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-nf-ink">
                               {formatCurrency(exp.amount, currency)}
                             </td>
                             <td className="px-3.5 py-3 text-right">
@@ -910,15 +908,15 @@ export function FinancePage({
                                     setExpenseModalOpen(true);
                                   }}
                                   aria-label={`Edit ${exp.description}`}
-                                  className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#2563EB]"
+                                  className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-action"
                                 >
                                   <Pencil className="h-4 w-4" />
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setDeleteExpenseTarget(exp)}
+                                  onClick={() => { setActionError(null); setDeleteExpenseTarget(exp); }}
                                   aria-label={`Delete ${exp.description}`}
-                                  className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-rose-50 hover:text-rose-600"
+                                  className="rounded-lg p-1.5 text-nf-muted hover:bg-rose-50 hover:text-rose-600"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
@@ -931,7 +929,7 @@ export function FinancePage({
                   </div>
 
                   {expTotalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-[#8B91A8]/15 pt-3 text-xs text-[#8B91A8]">
+                    <div className="flex items-center justify-between border-t border-nf-muted/15 pt-3 text-xs text-nf-muted">
                       <span>
                         Page {expPage} of {expTotalPages} ({totalExpensesCount}{' '}
                         expenses)
@@ -941,7 +939,7 @@ export function FinancePage({
                           type="button"
                           disabled={expPage <= 1}
                           onClick={() => setExpPage((p) => Math.max(1, p - 1))}
-                          className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] disabled:opacity-40"
+                          className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -951,7 +949,7 @@ export function FinancePage({
                           onClick={() =>
                             setExpPage((p) => Math.min(expTotalPages, p + 1))
                           }
-                          className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] disabled:opacity-40"
+                          className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink disabled:opacity-40"
                         >
                           Next
                         </button>
@@ -992,7 +990,7 @@ export function FinancePage({
           setInvoiceModalOpen(true);
         }}
         onRecordPayment={(invoice) => setPaymentTarget(invoice)}
-        onDelete={(invoice) => setDeleteInvoiceTarget(invoice)}
+        onDelete={(invoice) => { setActionError(null); setDeleteInvoiceTarget(invoice); }}
         onDataChanged={() => loadAll()}
       />
 
@@ -1027,8 +1025,9 @@ export function FinancePage({
             : ''
         }
         isDeleting={isDeleting}
+        error={actionError}
         onConfirm={handleConfirmDeleteInvoice}
-        onCancel={() => setDeleteInvoiceTarget(null)}
+        onCancel={() => { setDeleteInvoiceTarget(null); setActionError(null); }}
       />
 
       {/* Confirm Delete Expense */}
@@ -1044,8 +1043,9 @@ export function FinancePage({
             : ''
         }
         isDeleting={isDeleting}
+        error={actionError}
         onConfirm={handleConfirmDeleteExpense}
-        onCancel={() => setDeleteExpenseTarget(null)}
+        onCancel={() => { setDeleteExpenseTarget(null); setActionError(null); }}
       />
     </DashboardLayout>
   );

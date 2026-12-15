@@ -98,19 +98,19 @@ export function TaskDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#101C35]/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-nf-ink/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-detail-title"
     >
       <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/20 px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-nf-muted/15 px-6 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="task-detail-title"
-                className="text-lg font-semibold text-[#101C35]"
+                className="text-lg font-semibold text-nf-ink"
               >
                 {task?.title ?? 'Task Details'}
               </h2>
@@ -122,7 +122,7 @@ export function TaskDetailDrawer({
               )}
             </div>
             {(task?.project_name || task?.customer_name) && (
-              <p className="mt-0.5 text-xs text-[#8B91A8]">
+              <p className="mt-0.5 text-xs text-nf-muted">
                 {task.project_name || 'Standalone Task'}
                 {task.customer_name ? ` • ${task.customer_name}` : ''}
               </p>
@@ -138,7 +138,7 @@ export function TaskDetailDrawer({
                     onClose();
                     onEdit(task);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
@@ -160,7 +160,7 @@ export function TaskDetailDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close task details"
-              className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+              className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
             >
               <X className="h-5 w-5" />
             </button>
@@ -171,20 +171,20 @@ export function TaskDetailDrawer({
         <div className="flex-1 space-y-6 overflow-y-auto p-6">
           {isLoading ? (
             <div className="space-y-4">
-              <div className="h-24 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
+              <div className="h-24 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               {error}
             </div>
           ) : task && detail ? (
             <>
               {/* Status & Priority Strip */}
-              <div className="grid grid-cols-1 gap-4 rounded-xl bg-[#F5F7FB] p-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 rounded-lg bg-nf-canvas p-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Status
                   </p>
                   <select
@@ -205,7 +205,7 @@ export function TaskDetailDrawer({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Priority
                   </p>
                   <span
@@ -217,16 +217,16 @@ export function TaskDetailDrawer({
               </div>
 
               {/* Timeline */}
-              <section className="space-y-2.5 rounded-xl border border-[#8B91A8]/20 p-4 text-xs">
+              <section className="space-y-2.5 rounded-lg border border-nf-muted/15 p-4 text-xs">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <Calendar className="h-4 w-4 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <Calendar className="h-4 w-4 text-nf-muted" />
                     <span>Start Date: {formatShortDate(task.start_date)}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#101C35]">
+                  <div className="flex items-center gap-2 text-nf-ink">
                     <Calendar
                       className={`h-4 w-4 ${
-                        task.is_overdue ? 'text-rose-600' : 'text-[#2563EB]'
+                        task.is_overdue ? 'text-rose-600' : 'text-nf-action'
                       }`}
                     />
                     <span className={task.is_overdue ? 'font-semibold text-rose-700' : ''}>
@@ -246,55 +246,55 @@ export function TaskDetailDrawer({
 
               {/* Description */}
               <section>
-                <h3 className="text-xs font-semibold text-[#101C35]">
+                <h3 className="text-xs font-semibold text-nf-ink">
                   Description
                 </h3>
-                <p className="mt-1.5 rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/50 p-3 text-xs leading-relaxed text-[#101C35]">
+                <p className="mt-1.5 rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs leading-relaxed text-nf-ink">
                   {task.description || 'No description provided yet.'}
                 </p>
               </section>
 
               {/* Linked Project & Customer */}
-              <section className="space-y-3 rounded-xl border border-[#8B91A8]/20 p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#8B91A8]">
+              <section className="space-y-3 rounded-lg border border-nf-muted/15 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-nf-muted">
                   Project &amp; Customer Context
                 </h3>
 
                 {project ? (
-                  <div className="rounded-lg border border-[#2563EB]/20 bg-[#2563EB]/5 p-3 text-xs">
+                  <div className="rounded-lg border border-nf-action/20 bg-nf-action/5 p-3 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#101C35]">
-                        <FolderKanban className="h-4 w-4 text-[#2563EB]" />
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-nf-ink">
+                        <FolderKanban className="h-4 w-4 text-nf-action" />
                         {project.name}
                       </span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#2563EB]">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-nf-action">
                         {project.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#8B91A8]">
+                    <p className="mt-1 text-[11px] text-nf-muted">
                       Deadline: {formatShortDate(project.deadline)}
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#8B91A8]">
+                  <p className="text-xs text-nf-muted">
                     Not linked to a project yet.
                   </p>
                 )}
 
                 {customer && (
-                  <div className="flex items-center justify-between rounded-lg border border-[#8B91A8]/20 bg-[#F5F7FB]/50 p-3 text-xs">
+                  <div className="flex items-center justify-between rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs">
                     <div>
-                      <p className="font-semibold text-[#101C35]">
+                      <p className="font-semibold text-nf-ink">
                         {customer.full_name}
                       </p>
                       {customer.company_name && (
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#8B91A8]">
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-nf-muted">
                           <Building2 className="h-3 w-3" />
                           {customer.company_name}
                         </p>
                       )}
                     </div>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#8B91A8]">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-nf-muted">
                       {customer.status}
                     </span>
                   </div>

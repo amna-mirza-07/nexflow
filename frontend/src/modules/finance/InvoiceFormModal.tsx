@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
+import { validateInvoiceFields } from './invoiceValidation';
 import { MANUAL_INVOICE_STATUSES } from './financeConstants';
 import { formatCurrency } from '../dashboard/formatters';
 import type {
@@ -23,6 +24,8 @@ interface InvoiceFormModalProps {
   onClose: () => void;
 }
 
+const EMPTY_ITEMS: InvoiceItem[] = [];
+
 function getLocalToday(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -42,7 +45,7 @@ function addDays(baseIso: string, days: number): string {
 export function InvoiceFormModal({
   isOpen,
   initialInvoice,
-  initialItems = [],
+  initialItems = EMPTY_ITEMS,
   customers,
   projects,
   currency = 'USD',
@@ -144,28 +147,11 @@ export function InvoiceFormModal({
     e.preventDefault();
     setError(null);
 
-    if (!customerId) {
-      setError('Please select a customer for this invoice.');
+    if (isSaving) return;
+    const validation = validateInvoiceFields(customerId, issueDate, dueDate, taxRate, items);
+    if (validation) {
+      setError(validation);
       return;
-    }
-    if (issueDate && dueDate && dueDate < issueDate) {
-      setError('Due date cannot be earlier than the issue date.');
-      return;
-    }
-    const validItems = items.filter((it) => it.description.trim().length > 0);
-    if (validItems.length === 0) {
-      setError('Please add at least one line item with a description.');
-      return;
-    }
-    for (const item of validItems) {
-      if (Number(item.quantity) <= 0 || Number.isNaN(Number(item.quantity))) {
-        setError('Each line item quantity must be greater than zero.');
-        return;
-      }
-      if (Number(item.unit_price) < 0 || Number.isNaN(Number(item.unit_price))) {
-        setError('Line item unit price cannot be negative.');
-        return;
-      }
     }
 
     setIsSaving(true);
@@ -180,7 +166,7 @@ export function InvoiceFormModal({
         status: hasRecordedPayments ? undefined : status,
         tax_rate: taxRate.trim() || '0',
         notes: notes.trim(),
-        items: validItems.map((it) => ({
+        items: items.map((it) => ({
           description: it.description.trim(),
           quantity: String(it.quantity).trim(),
           unit_price: String(it.unit_price).trim(),
@@ -196,21 +182,21 @@ export function InvoiceFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="invoice-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#8B91A8]/15 pb-4">
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-nf-muted/15 pb-4">
           <div>
             <h2
               id="invoice-modal-title"
-              className="text-base font-semibold text-[#101C35]"
+              className="text-base font-semibold text-nf-ink"
             >
               {initialInvoice ? 'Edit Invoice' : 'Create Invoice'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#8B91A8]">
+            <p className="mt-0.5 text-xs text-nf-muted">
               {initialInvoice
                 ? `Updating ${initialInvoice.invoice_number}`
                 : 'Bill a customer with itemized charges; payment is tracked separately when received'}
@@ -219,8 +205,9 @@ export function InvoiceFormModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -238,14 +225,14 @@ export function InvoiceFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Customer <span className="text-rose-500">*</span>
               </label>
               <select
                 required
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">Select customer...</option>
                 {customers.map((c) => (
@@ -258,13 +245,13 @@ export function InvoiceFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Project (Optional)
               </label>
               <select
                 value={projectId}
                 onChange={(e) => handleProjectChange(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">No linked project</option>
                 {projects.map((p) => (
@@ -276,7 +263,7 @@ export function InvoiceFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Invoice Number
               </label>
               <input
@@ -284,12 +271,12 @@ export function InvoiceFormModal({
                 value={invoiceNumber}
                 onChange={(e) => setInvoiceNumber(e.target.value)}
                 placeholder="Auto-generated (e.g. INV-0001)"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Invoice Title / Summary
               </label>
               <input
@@ -297,13 +284,13 @@ export function InvoiceFormModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Q1 Retainer & Onboarding"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Issue Date <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -311,12 +298,12 @@ export function InvoiceFormModal({
                   required
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Due Date <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -324,21 +311,21 @@ export function InvoiceFormModal({
                   required
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Status
                 </label>
                 <select
                   value={status}
                   disabled={hasRecordedPayments}
                   onChange={(e) => setStatus(e.target.value as InvoiceStatus)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none disabled:bg-[#F5F7FB] disabled:text-[#8B91A8]"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none disabled:bg-nf-canvas disabled:text-nf-muted"
                 >
                   {hasRecordedPayments ? (
                     <option value={status}>{status} (payment-driven)</option>
@@ -353,7 +340,7 @@ export function InvoiceFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Tax Rate (%)
                 </label>
                 <input
@@ -363,22 +350,22 @@ export function InvoiceFormModal({
                   step="0.01"
                   value={taxRate}
                   onChange={(e) => setTaxRate(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-2.5 py-2 text-sm text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-2.5 py-2 text-sm text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Line Items */}
-          <div className="rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/50 p-4">
+          <div className="rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-[#101C35]">
+              <h3 className="text-xs font-semibold text-nf-ink">
                 Line Items <span className="text-rose-500">*</span>
               </h3>
               <button
                 type="button"
                 onClick={handleAddRow}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/30 bg-white px-2.5 py-1 text-xs font-medium text-[#2563EB] hover:bg-[#2563EB]/5"
+                className="inline-flex items-center gap-1 rounded-lg border border-nf-action/30 bg-white px-2.5 py-1 text-xs font-medium text-nf-action hover:bg-nf-action/5"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Line Item
@@ -394,24 +381,26 @@ export function InvoiceFormModal({
                 return (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-[#8B91A8]/15 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+                    className="grid grid-cols-1 gap-2 rounded-lg border border-nf-muted/15 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
                   >
                     <div className="sm:col-span-6">
                       <input
                         type="text"
                         required
+                        maxLength={300}
                         value={item.description}
                         onChange={(e) =>
                           handleItemChange(idx, 'description', e.target.value)
                         }
                         placeholder="Service or deliverable description"
-                        className="w-full rounded-md border border-[#8B91A8]/25 px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-nf-muted/25 px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                       />
                     </div>
                     <div className="sm:col-span-2">
                       <input
                         type="number"
                         min="0.01"
+                        max="999999.99"
                         step="0.01"
                         required
                         aria-label={`Quantity for line ${idx + 1}`}
@@ -420,13 +409,14 @@ export function InvoiceFormModal({
                           handleItemChange(idx, 'quantity', e.target.value)
                         }
                         placeholder="Qty"
-                        className="w-full rounded-md border border-[#8B91A8]/25 px-2.5 py-1.5 text-xs text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-nf-muted/25 px-2.5 py-1.5 text-xs text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
                       />
                     </div>
                     <div className="sm:col-span-2">
                       <input
                         type="number"
                         min="0"
+                        max="99999999.99"
                         step="0.01"
                         required
                         aria-label={`Unit price for line ${idx + 1}`}
@@ -435,11 +425,11 @@ export function InvoiceFormModal({
                           handleItemChange(idx, 'unit_price', e.target.value)
                         }
                         placeholder="Price"
-                        className="w-full rounded-md border border-[#8B91A8]/25 px-2.5 py-1.5 text-xs text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-nf-muted/25 px-2.5 py-1.5 text-xs text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
-                      <span className="text-xs font-semibold text-[#101C35] tabular-nums">
+                      <span className="text-xs font-semibold text-nf-ink tabular-nums">
                         {formatCurrency(rowTotal, currency)}
                       </span>
                       <button
@@ -447,7 +437,7 @@ export function InvoiceFormModal({
                         disabled={items.length <= 1}
                         onClick={() => handleRemoveRow(idx)}
                         aria-label={`Remove line item ${idx + 1}`}
-                        className="rounded p-1 text-[#8B91A8] hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                        className="rounded p-1 text-nf-muted hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -457,20 +447,20 @@ export function InvoiceFormModal({
               })}
             </div>
 
-            <div className="mt-4 flex flex-col items-end gap-1 border-t border-[#8B91A8]/15 pt-3 text-xs">
-              <div className="flex w-48 justify-between text-[#8B91A8]">
+            <div className="mt-4 flex flex-col items-end gap-1 border-t border-nf-muted/15 pt-3 text-xs">
+              <div className="flex w-48 justify-between text-nf-muted">
                 <span>Subtotal</span>
-                <span className="font-medium text-[#101C35] tabular-nums">
+                <span className="font-medium text-nf-ink tabular-nums">
                   {formatCurrency(previewSubtotal, currency)}
                 </span>
               </div>
-              <div className="flex w-48 justify-between text-[#8B91A8]">
+              <div className="flex w-48 justify-between text-nf-muted">
                 <span>Tax ({previewTaxRate.toFixed(2)}%)</span>
-                <span className="font-medium text-[#101C35] tabular-nums">
+                <span className="font-medium text-nf-ink tabular-nums">
                   {formatCurrency(previewTax, currency)}
                 </span>
               </div>
-              <div className="flex w-48 justify-between border-t border-[#8B91A8]/20 pt-1 text-sm font-semibold text-[#101C35]">
+              <div className="flex w-48 justify-between border-t border-nf-muted/15 pt-1 text-sm font-semibold text-nf-ink">
                 <span>Total</span>
                 <span className="tabular-nums">
                   {formatCurrency(previewTotal, currency)}
@@ -480,7 +470,7 @@ export function InvoiceFormModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#101C35]">
+            <label className="block text-xs font-medium text-nf-ink">
               Notes / Payment Terms
             </label>
             <textarea
@@ -488,23 +478,23 @@ export function InvoiceFormModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Payment instructions, milestone details, or billing notes..."
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#8B91A8]/15 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-nf-muted/15 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-lg border border-[#8B91A8]/30 px-4 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+              className="rounded-lg border border-nf-muted/30 px-4 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-nf-active disabled:opacity-60"
             >
               {isSaving
                 ? 'Saving...'

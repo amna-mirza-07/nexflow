@@ -1,3 +1,4 @@
+import { useRecordLink } from '../hooks/useRecordLink';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -59,6 +60,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
   // Interactive modals/state
   const [updatingLeadId, setUpdatingLeadId] = useState<string | null>(null);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  useRecordLink('sales', setSelectedLeadId);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [wonWorkflowLead, setWonWorkflowLead] = useState<Lead | null>(null);
@@ -162,22 +164,17 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
     <DashboardLayout activeNav="sales" onNavigate={onNavigate}>
       <div className="space-y-6">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs md:flex-row md:items-center">
+        <section className="flex flex-col justify-between gap-4 nf-section-head md:flex-row md:items-center">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#101C35]">
-              Sales Pipeline
-            </h2>
-            <p className="mt-1 text-sm text-[#8B91A8]">
-              Track deals across every stage, drag opportunities forward, and
-              monitor conversion performance.
-            </p>
+            <h1 className="nf-module-title">Sales Pipeline</h1>
+            <p className="mt-1 text-sm text-nf-muted">Drag a deal to change its stage.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => loadPipeline()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -190,7 +187,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
                 setEditingLead(null);
                 setLeadModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-3.5 py-2 text-xs font-medium text-white hover:bg-nf-active"
             >
               <Plus className="h-3.5 w-3.5" />
               New Opportunity
@@ -202,7 +199,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
         {(error || actionError) && (
           <section
             role="alert"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-900 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-900 sm:flex-row sm:items-center"
           >
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
@@ -232,16 +229,16 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
         />
 
         {/* Toolbar */}
-        <section className="rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-xs">
+        <section className="rounded-lg border border-nf-muted/15 bg-white p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#8B91A8]" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-nf-muted" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search opportunities by deal, customer, or company..."
-                className="w-full rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs text-[#101C35] placeholder:text-[#8B91A8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-nf-muted/25 bg-nf-canvas py-2 pl-9 pr-3 text-xs text-nf-ink placeholder:text-nf-muted focus:border-nf-action focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -250,7 +247,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
                 aria-label="Filter by stage"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">All Stages</option>
                 {LEAD_STATUSES.map((statusOption) => (
@@ -264,7 +261,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
                 aria-label="Filter by expected closing date"
                 value={closingWindow}
                 onChange={(e) => setClosingWindow(e.target.value)}
-                className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">All Closing Dates</option>
                 <option value="overdue">Overdue Close Date</option>
@@ -273,13 +270,13 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
                 <option value="no_date">No Closing Date</option>
               </select>
 
-              <div className="flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5">
-                <ArrowUpDown className="h-3.5 w-3.5 text-[#8B91A8]" />
+              <div className="flex items-center gap-1.5 rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5">
+                <ArrowUpDown className="h-3.5 w-3.5 text-nf-muted" />
                 <select
                   aria-label="Sort opportunities"
                   value={sortOption}
                   onChange={(e) => setSortOption(e.target.value as SortOption)}
-                  className="bg-transparent text-xs text-[#101C35] focus:outline-none"
+                  className="bg-transparent text-xs text-nf-ink focus:outline-none"
                 >
                   <option value="updated_at:desc">Recently Updated</option>
                   <option value="estimated_value:desc">
@@ -301,18 +298,16 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
         </section>
 
         {/* Empty State or Kanban Board */}
-        {!isLoading && !error && totalOpportunities === 0 ? (
-          <section className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#8B91A8]/30 bg-white px-6 py-14 text-center shadow-xs">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2563EB]/10 text-[#2563EB]">
+        {!isLoading && error && !pipeline ? <p className="nf-unavailable" role="status">Opportunities unavailable</p> : !isLoading && !error && totalOpportunities === 0 ? (
+          <section className="flex flex-col items-center justify-center rounded-lg border border-dashed border-nf-muted/30 bg-white px-6 py-14 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-nf-action/10 text-nf-action">
               <TrendingUp className="h-6 w-6" />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-[#101C35]">
-              Your sales pipeline is ready
+            <h3 className="mt-4 text-base font-semibold text-nf-ink">
+              No opportunities yet
             </h3>
-            <p className="mt-1 max-w-md text-xs leading-relaxed text-[#8B91A8]">
-              Opportunities created here or in the CRM workspace appear
-              automatically across the six pipeline stages. Create your first
-              opportunity to start tracking deals.
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-nf-muted">
+              Create an opportunity here or add a lead in Customers.
             </p>
             <button
               type="button"
@@ -320,7 +315,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
                 setEditingLead(null);
                 setLeadModalOpen(true);
               }}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active"
             >
               <Plus className="h-3.5 w-3.5" />
               Create First Opportunity
@@ -329,7 +324,7 @@ export function SalesPipelinePage({ onNavigate }: SalesPipelinePageProps) {
         ) : (
           <>
             {!isLoading && visibleOpportunities === 0 && totalOpportunities > 0 && (
-              <div className="rounded-xl border border-[#8B91A8]/20 bg-white px-4 py-3 text-xs text-[#8B91A8]">
+              <div className="rounded-lg border border-nf-muted/15 bg-white px-4 py-3 text-xs text-nf-muted">
                 No opportunities match the active filters. Clear search or
                 filter selections to view all {totalOpportunities} deals.
               </div>

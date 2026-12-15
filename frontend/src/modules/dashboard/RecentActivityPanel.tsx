@@ -1,81 +1,114 @@
-import { Activity, Clock } from 'lucide-react';
-import { formatActivityTimestamp } from './formatters';
+import { useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  CreditCard,
+  FileText,
+  Layers,
+  SquareCheck,
+  Users,
+} from 'lucide-react';
+import { Dialog } from '../../components/Dialog';
 import type { RecentActivityItem } from '../../types/api';
+import { sourceSection } from '../../layouts/workspace';
+import { formatActivityTimestamp } from './formatters';
+import type { FeedProps } from './AttentionAlertsPanel';
 
-interface RecentActivityPanelProps {
-  activities: RecentActivityItem[];
-  isLoading: boolean;
+function relative(time: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(time)) / 60000);
+  if (!Number.isFinite(minutes) || minutes < 0 || minutes >= 1440)
+    return formatActivityTimestamp(time);
+  return minutes < 1
+    ? 'Just now'
+    : minutes < 60
+      ? minutes + 'm ago'
+      : Math.floor(minutes / 60) + 'h ago';
 }
 
 export function RecentActivityPanel({
   activities,
-  isLoading,
-}: RecentActivityPanelProps) {
+  loading,
+  unavailable,
+  navigate,
+  account,
+}: FeedProps & { activities: RecentActivityItem[] }) {
+  const [selected, setSelected] = useState<RecentActivityItem | 'all' | null>(null);
+  const rows = selected === 'all' ? activities : selected ? [selected] : [];
   return (
-    <section className="flex flex-col rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-[#101C35]">
-            Recent Activity
-          </h2>
-          <p className="mt-0.5 text-xs text-[#8B91A8]">
-            Latest updates recorded across your workspace
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#22C7D6]/12 px-2.5 py-1 text-xs font-medium text-[#0E9AA8]">
-          <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-          Live Feed
-        </span>
+    <section className="nf-card nf-activity" aria-busy={loading}>
+      <div className="nf-between">
+        <h2>Recent Activity</h2>
+        {!!activities.length && (
+          <button className="nf-link" onClick={() => setSelected('all')}>
+            View All
+            <ArrowRight />
+          </button>
+        )}
       </div>
-
-      {isLoading ? (
-        <div className="mt-5 space-y-3">
-          {[1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="h-14 animate-pulse rounded-lg bg-[#F5F7FB]"
-            />
-          ))}
-        </div>
-      ) : activities.length === 0 ? (
-        <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/60 px-5 py-8 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#22C7D6]/12 text-[#0E9AA8]">
-            <Clock className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h3 className="mt-3 text-sm font-semibold text-[#101C35]">
-            No recent activity recorded
-          </h3>
-          <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#8B91A8]">
-            Events like new customers added, sales pipeline updates, invoice
-            payments, created projects, and completed tasks will show up here as
-            you use NexFlow.
-          </p>
+      {loading ? (
+        <div className="nf-skeleton" />
+      ) : !activities.length ? (
+        <div className="nf-blank">
+          <Activity />
+          {unavailable ? 'Activity unavailable.' : 'No recent workspace activity.'}
         </div>
       ) : (
-        <ul className="mt-5 divide-y divide-[#8B91A8]/15">
-          {activities.map((item) => (
-            <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-[#101C35]">
-                    {item.title}
-                  </p>
-                  {item.description && (
-                    <p className="mt-0.5 text-xs text-[#8B91A8]">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-                <span className="shrink-0 text-[11px] text-[#8B91A8]">
-                  {formatActivityTimestamp(item.timestamp)}
-                </span>
-              </div>
-              <span className="mt-1.5 inline-block rounded bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-medium text-[#8B91A8]">
-                {item.module}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ol>
+          {activities.slice(0, 4).map((a) => {
+            const Icon = /payment/i.test(a.type)
+              ? CreditCard
+              : ((
+                  {
+                    finance: FileText,
+                    projects: Layers,
+                    customers: Users,
+                    sales: Users,
+                    tasks: SquareCheck,
+                  } as Record<string, typeof Activity>
+                )[sourceSection(a.module) ?? ''] ?? Activity);
+            return (
+              <li key={a.id}>
+                <button onClick={() => setSelected(a)}>
+                  <i>
+                    <Icon />
+                  </i>
+                  <span>
+                    <span>{a.title}</span>
+                    <time dateTime={a.timestamp} title={formatActivityTimestamp(a.timestamp)}>
+                      {relative(a.timestamp)}
+                    </time>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {selected && (
+        <Dialog title="Recent activity" onClose={() => setSelected(null)}>
+          {rows.map((a) => {
+            const id = sourceSection(a.module);
+            return (
+              <article className="nf-alert-row" key={a.id}>
+                <b>{a.title}</b>
+                <p>{a.description}</p>
+                <time dateTime={a.timestamp}>{formatActivityTimestamp(a.timestamp)}</time>
+                {id && account.canView(id) && (
+                  <button
+                    className="nf-option"
+                    onClick={() => {
+                      setSelected(null);
+                      navigate(id);
+                    }}
+                  >
+                    Open {a.module}
+                    <ArrowRight />
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </Dialog>
       )}
     </section>
   );

@@ -118,7 +118,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => configureApiAuthProvider(null);
   }, []);
 
+  // Supabase may emit INITIAL_SESSION and SIGNED_IN for the same restore.
+  // Only the latest session/workspace pair may commit a profile or bootstrap.
+  const syncVersion = useRef(0);
   const syncBackendWorkspace = useCallback(async (activeSession: Session | null) => {
+    const version = ++syncVersion.current;
     if (!activeSession?.access_token) {
       setAuthMe(null);
       setWorkspaceSyncStatus('idle');
@@ -134,13 +138,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         profile = await fetchAuthMe();
       } catch (err) {
+        if (version !== syncVersion.current) return;
         if (err instanceof ApiHttpError && err.status === 404) {
-          // Backend Option A auth routes (/api/auth/*) have not been implemented yet.
           setAuthMe(null);
           setWorkspaceSyncStatus('backend_pending');
           return;
         }
-        if (err instanceof ApiHttpError && (err.status === 403 || err.code === 'membership_required')) {
+        if (
+          err instanceof ApiHttpError &&
+          err.status === 403 &&
+          err.code === 'membership_required'
+        ) {
           const fullName =
             typeof activeSession.user?.user_metadata?.full_name === 'string'
               ? activeSession.user.user_metadata.full_name
@@ -163,16 +171,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      if (version !== syncVersion.current) return;
+      workspaceRef.current = profile.workspace_id;
       setAuthMe(profile);
       setActiveWorkspaceIdState(profile.workspace_id);
       saveWorkspaceId(profile.workspace_id);
       setWorkspaceSyncStatus('synced');
     } catch (err) {
-      if (err instanceof ApiHttpError && err.status === 404) {
-        setAuthMe(null);
-        setWorkspaceSyncStatus('backend_pending');
-        return;
-      }
+      if (version !== syncVersion.current) return;
+      setAuthMe(null);
       setWorkspaceSyncStatus('error');
       setWorkspaceSyncError(
         err instanceof Error ? err.message : 'Unable to sync NexFlow workspace permissions.'
@@ -188,52 +195,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let isMounted = true;
 
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!isMounted) return;
-        if (error) {
-          setSession(null);
-          setUser(null);
-          setIsInitializing(false);
-          return;
-        }
-        setSession(data.session);
-        setUser(data.session?.user ?? null);
-        sessionRef.current = data.session;
-        setIsInitializing(false);
-        void syncBackendWorkspace(data.session);
-      })
-      .catch(() => {
-        if (!isMounted) return;
-        setSession(null);
-        setUser(null);
-        setIsInitializing(false);
-      });
-
+    // The initial Supabase event includes the restored session.
     const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return;
       if (event === 'PASSWORD_RECOVERY') {
         setIsRecoveryMode(true);
       }
+      const previous = sessionRef.current;
+      const changed = previous?.access_token !== nextSession?.access_token;
+      if (previous?.user.id !== nextSession?.user.id) setAuthMe(null);
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       sessionRef.current = nextSession;
       setIsInitializing(false);
 
-      if (event === 'SIGNED_OUT') {
+      if (!nextSession) {
+        ++syncVersion.current;
+        if (event === 'SIGNED_OUT') setIsRecoveryMode(false);
+        if (event === 'INITIAL_SESSION') return;
+        workspaceRef.current = null;
         setAuthMe(null);
         setActiveWorkspaceIdState(null);
         saveWorkspaceId(null);
         setWorkspaceSyncStatus('idle');
         setWorkspaceSyncError(null);
-      } else if (nextSession) {
+      } else if (changed) {
         void syncBackendWorkspace(nextSession);
       }
     });
 
     return () => {
       isMounted = false;
+      ++syncVersion.current;
+      sessionRef.current = null;
       subscription.subscription.unsubscribe();
     };
   }, [syncBackendWorkspace]);
@@ -287,8 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!data.session) {
         return {
           needsEmailConfirmation: true,
-          message:
-            'Account created. Check your email inbox for the Supabase confirmation link before signing in.',
+          message: 'Check your inbox for a confirmation link before signing in.',
         };
       }
       return {
@@ -341,7 +334,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       throw new Error(error.message);
     }
-    setIsRecoveryMode(false);
   }, []);
 
   const clearRecoveryMode = useCallback(() => {
@@ -358,9 +350,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setActiveWorkspaceId = useCallback(
     (workspaceId: string) => {
-      setActiveWorkspaceIdState(workspaceId);
+      setAuthMe(null);
+      setActiveWorkspaceIdState(workspaceId || null);
       saveWorkspaceId(workspaceId);
-      workspaceRef.current = workspaceId;
+      workspaceRef.current = workspaceId || null;
       void syncBackendWorkspace(sessionRef.current);
     },
     [syncBackendWorkspace]
@@ -372,8 +365,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const canViewModule = useCallback(
     (moduleKey: string): boolean => {
-      const permissions: Record<string, ModulePermissionFlags> | undefined =
-        authMe?.permissions;
+      const permissions: Record<string, ModulePermissionFlags> | undefined = authMe?.permissions;
       if (!permissions) return true;
       const entry = permissions[moduleKey];
       return entry ? Boolean(entry.can_view) : true;

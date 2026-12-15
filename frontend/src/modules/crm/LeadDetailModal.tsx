@@ -63,22 +63,22 @@ export function LeadDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lead-detail-title"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/15 pb-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-nf-muted/15 pb-4">
           <div>
             <h2
               id="lead-detail-title"
-              className="text-base font-semibold text-[#101C35]"
+              className="text-base font-semibold text-nf-ink"
             >
               {lead?.title ?? 'Lead Details'}
             </h2>
             {lead && (
-              <p className="mt-0.5 text-xs text-[#8B91A8]">
+              <p className="mt-0.5 text-xs text-nf-muted">
                 {lead.contact_name}
                 {lead.company_name ? ` • ${lead.company_name}` : ''}
               </p>
@@ -92,7 +92,7 @@ export function LeadDetailModal({
                   onClose();
                   onEdit(lead);
                 }}
-                className="rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+                className="rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
               >
                 Edit Lead
               </button>
@@ -101,7 +101,7 @@ export function LeadDetailModal({
               type="button"
               onClick={onClose}
               aria-label="Close lead details"
-              className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+              className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -110,8 +110,8 @@ export function LeadDetailModal({
 
         {isLoading ? (
           <div className="mt-5 space-y-3">
-            <div className="h-20 animate-pulse rounded-lg bg-[#F5F7FB]" />
-            <div className="h-24 animate-pulse rounded-lg bg-[#F5F7FB]" />
+            <div className="h-20 animate-pulse rounded-lg bg-nf-canvas" />
+            <div className="h-24 animate-pulse rounded-lg bg-nf-canvas" />
           </div>
         ) : error ? (
           <div className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
@@ -119,18 +119,18 @@ export function LeadDetailModal({
           </div>
         ) : lead ? (
           <div className="mt-5 space-y-5">
-            <div className="grid grid-cols-1 gap-4 rounded-xl bg-[#F5F7FB] p-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 rounded-lg bg-nf-canvas p-4 sm:grid-cols-3">
               <div>
-                <p className="text-[11px] font-medium text-[#8B91A8]">
+                <p className="text-[11px] font-medium text-nf-muted">
                   Estimated Deal Value
                 </p>
-                <p className="mt-1 text-lg font-semibold text-[#101C35] tabular-nums">
+                <p className="mt-1 text-lg font-semibold text-nf-ink tabular-nums">
                   {formatCurrency(lead.estimated_value)}
                 </p>
               </div>
 
               <div>
-                <p className="text-[11px] font-medium text-[#8B91A8]">
+                <p className="text-[11px] font-medium text-nf-muted">
                   Stage / Status
                 </p>
                 <div className="mt-1">
@@ -157,41 +157,41 @@ export function LeadDetailModal({
               </div>
 
               <div>
-                <p className="text-[11px] font-medium text-[#8B91A8]">Source</p>
-                <p className="mt-1 text-sm font-medium text-[#101C35]">
+                <p className="text-[11px] font-medium text-nf-muted">Source</p>
+                <p className="mt-1 text-sm font-medium text-nf-ink">
                   {lead.source}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-              <div className="flex items-center gap-2 text-[#101C35]">
-                <Mail className="h-4 w-4 text-[#8B91A8]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-nf-ink">
+                <Mail className="h-4 w-4 text-nf-muted" aria-hidden="true" />
                 <span>{lead.email || 'No email provided'}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#101C35]">
-                <Phone className="h-4 w-4 text-[#8B91A8]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-nf-ink">
+                <Phone className="h-4 w-4 text-nf-muted" aria-hidden="true" />
                 <span>{lead.phone || 'No phone provided'}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#101C35]">
+              <div className="flex items-center gap-2 text-nf-ink">
                 <Calendar
-                  className="h-4 w-4 text-[#8B91A8]"
+                  className="h-4 w-4 text-nf-muted"
                   aria-hidden="true"
                 />
                 <span>
                   Expected Close: {formatShortDate(lead.expected_close_date)}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[#101C35]">
+              <div className="flex items-center gap-2 text-nf-ink">
                 <Calendar
-                  className="h-4 w-4 text-[#2563EB]"
+                  className="h-4 w-4 text-nf-action"
                   aria-hidden="true"
                 />
                 <span>Follow-up: {formatShortDate(lead.follow_up_date)}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#101C35] sm:col-span-2">
+              <div className="flex items-center gap-2 text-nf-ink sm:col-span-2">
                 <UserCheck
-                  className="h-4 w-4 text-[#8B91A8]"
+                  className="h-4 w-4 text-nf-muted"
                   aria-hidden="true"
                 />
                 <span>Assigned to: {lead.assigned_to || 'Unassigned'}</span>
@@ -199,16 +199,16 @@ export function LeadDetailModal({
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold text-[#101C35]">
+              <h3 className="text-xs font-semibold text-nf-ink">
                 Notes
               </h3>
-              <p className="mt-1.5 rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/50 p-3 text-xs leading-relaxed text-[#101C35]">
+              <p className="mt-1.5 rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs leading-relaxed text-nf-ink">
                 {lead.notes || 'No notes recorded for this lead yet.'}
               </p>
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold text-[#101C35]">
+              <h3 className="text-xs font-semibold text-nf-ink">
                 Linked Follow-ups ({detail?.follow_ups.length ?? 0})
               </h3>
               {detail && detail.follow_ups.length > 0 ? (
@@ -216,26 +216,26 @@ export function LeadDetailModal({
                   {detail.follow_ups.map((fu) => (
                     <li
                       key={fu.id}
-                      className="flex items-center justify-between rounded-lg border border-[#8B91A8]/15 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-nf-muted/15 px-3 py-2 text-xs"
                     >
-                      <span className="font-medium text-[#101C35]">
+                      <span className="font-medium text-nf-ink">
                         {fu.title}
                       </span>
-                      <span className="text-[#8B91A8]">
+                      <span className="text-nf-muted">
                         {formatShortDate(fu.due_date)} • {fu.status}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-[#8B91A8]">
+                <p className="mt-1 text-xs text-nf-muted">
                   No follow-ups linked to this lead.
                 </p>
               )}
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold text-[#101C35]">
+              <h3 className="text-xs font-semibold text-nf-ink">
                 Linked Interactions ({detail?.interactions.length ?? 0})
               </h3>
               {detail && detail.interactions.length > 0 ? (
@@ -243,24 +243,24 @@ export function LeadDetailModal({
                   {detail.interactions.map((item) => (
                     <li
                       key={item.id}
-                      className="rounded-lg border border-[#8B91A8]/15 px-3 py-2 text-xs"
+                      className="rounded-lg border border-nf-muted/15 px-3 py-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-[#101C35]">
+                        <span className="font-medium text-nf-ink">
                           [{item.interaction_type}] {item.summary}
                         </span>
-                        <span className="text-[#8B91A8]">
+                        <span className="text-nf-muted">
                           {formatActivityTimestamp(item.occurred_at)}
                         </span>
                       </div>
                       {item.notes && (
-                        <p className="mt-1 text-[#8B91A8]">{item.notes}</p>
+                        <p className="mt-1 text-nf-muted">{item.notes}</p>
                       )}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-[#8B91A8]">
+                <p className="mt-1 text-xs text-nf-muted">
                   No interactions linked to this lead.
                 </p>
               )}

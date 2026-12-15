@@ -83,9 +83,10 @@ export function BusinessAnalyticsPage({
           : { range: rangePreset },
         signal
       )
-        .then((res) => setData(res))
+        .then((res) => { if (!signal?.aborted) setData(res); })
         .catch((err: unknown) => {
-          if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+          setData(null);
           setError(
             err instanceof Error
               ? err.message
@@ -125,18 +126,14 @@ export function BusinessAnalyticsPage({
     <DashboardLayout activeNav="analytics" onNavigate={onNavigate}>
       <div className="space-y-6">
         {/* Header & Date Range Selector */}
-        <section className="rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs">
+        <section className="nf-section-head">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight text-[#101C35]">
-                Business Analytics
-              </h2>
-              <p className="mt-1 text-sm text-[#8B91A8]">
-                Historical performance, period-over-period comparisons, and cross-module metrics from live NexFlow records.
-              </p>
+            <h1 className="nf-module-title">Analytics</h1>
+            <p className="mt-1 text-sm text-nf-muted">Compare results with the previous period.</p>
               {data && (
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8B91A8]">
-                  <Calendar className="h-3.5 w-3.5 text-[#2563EB]" />
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-nf-muted">
+                  <Calendar className="h-3.5 w-3.5 text-nf-action" />
                   <span>
                     Active Window: {data.range.start_date} to{' '}
                     {data.range.end_date} (compared vs.{' '}
@@ -161,8 +158,8 @@ export function BusinessAnalyticsPage({
                   }}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     rangePreset === opt.id
-                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                      : 'border-[#8B91A8]/25 bg-white text-[#101C35] hover:bg-[#F5F7FB]'
+                      ? 'border-nf-action bg-nf-action text-white'
+                      : 'border-nf-muted/25 bg-white text-nf-ink hover:bg-nf-canvas'
                   }`}
                 >
                   {opt.label}
@@ -173,7 +170,7 @@ export function BusinessAnalyticsPage({
                 type="button"
                 onClick={() => loadAnalytics()}
                 disabled={isLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 bg-white px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-60"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -184,33 +181,33 @@ export function BusinessAnalyticsPage({
           </div>
 
           {rangePreset === 'custom' && (
-            <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[#8B91A8]/15 pt-4">
+            <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-nf-muted/15 pt-4">
               <div>
-                <label className="block text-[11px] font-medium text-[#101C35]">
+                <label className="block text-[11px] font-medium text-nf-ink">
                   Start Date
                 </label>
                 <input
                   type="date"
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
-                  className="mt-1 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#101C35]">
+                <label className="block text-[11px] font-medium text-nf-ink">
                   End Date
                 </label>
                 <input
                   type="date"
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
-                  className="mt-1 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleApplyCustom}
-                className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active"
               >
                 Apply Range
               </button>
@@ -225,7 +222,7 @@ export function BusinessAnalyticsPage({
         {error && (
           <div
             role="alert"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
@@ -247,42 +244,43 @@ export function BusinessAnalyticsPage({
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           <KpiCard
+            unavailable={!!error}
             title="Collected Revenue"
             formattedValue={formatCurrency(kpis?.total_revenue, currency)}
             hasValue={Boolean(kpis)}
             description="Cash collected from recorded invoice payments"
             icon={TrendingUp}
-            accent="blue"
             changePct={kpis?.revenue_growth_pct ?? null}
             changeLabel="vs prior period"
             positiveIsGood={true}
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Total Expenses"
             formattedValue={formatCurrency(kpis?.total_expenses, currency)}
             hasValue={Boolean(kpis)}
             description="Recorded operating expenses in period"
             icon={CreditCard}
-            accent="navy"
             changePct={kpis?.expenses_growth_pct ?? null}
             changeLabel="vs prior period"
             positiveIsGood={false}
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Net Profit"
             formattedValue={formatCurrency(kpis?.net_profit, currency)}
             hasValue={Boolean(kpis)}
             description="Collected revenue minus period expenses"
             icon={DollarSign}
-            accent="cyan"
             changePct={kpis?.net_profit_change_pct ?? null}
             changeLabel="vs prior period"
             positiveIsGood={true}
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Profit Margin"
             formattedValue={
               kpis?.profit_margin_pct !== null &&
@@ -296,41 +294,41 @@ export function BusinessAnalyticsPage({
             }
             description="Net profit as a percentage of collected revenue"
             icon={Percent}
-            accent="violet"
             isLoading={isLoading}
             emptyLabel="Needs collected revenue in period"
           />
           <KpiCard
+            unavailable={!!error}
             title="Outstanding Invoices"
             formattedValue={formatCurrency(kpis?.outstanding_invoices, currency)}
             hasValue={Boolean(kpis)}
             description="Remaining balance on Sent & Overdue invoices"
             icon={FileWarning}
-            accent="navy"
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Total Customers"
             formattedValue={formatInteger(kpis?.total_customers)}
             hasValue={Boolean(kpis)}
             description={`${formatInteger(kpis?.new_customers)} new customer(s) in selected period`}
             icon={Users}
-            accent="blue"
             changePct={kpis?.customer_growth_pct ?? null}
             changeLabel="vs prior period"
             positiveIsGood={true}
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Active Projects"
             formattedValue={formatInteger(kpis?.active_projects)}
             hasValue={Boolean(kpis)}
             description={`${formatInteger(kpis?.total_projects)} total • ${formatInteger(kpis?.delayed_projects)} delayed`}
             icon={FolderKanban}
-            accent="cyan"
             isLoading={isLoading}
           />
           <KpiCard
+            unavailable={!!error}
             title="Task Completion Rate"
             formattedValue={
               kpis?.task_completion_rate !== null &&
@@ -344,21 +342,20 @@ export function BusinessAnalyticsPage({
             }
             description="Completed tasks divided by total workspace tasks"
             icon={CheckCircle2}
-            accent="blue"
             isLoading={isLoading}
             emptyLabel="No tasks created yet"
           />
         </section>
 
         {/* Rule-Based Business Insights */}
-        <BusinessInsightsPanel
+        {(!error || data) && <BusinessInsightsPanel
           insights={data?.insights ?? []}
           isLoading={isLoading}
           onNavigate={onNavigate}
-        />
+        />}
 
         {/* Domain Focus Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#8B91A8]/20 pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-nf-muted/15 pb-3">
           {(
             [
               { id: 'all', label: 'All Analytics' },
@@ -373,8 +370,8 @@ export function BusinessAnalyticsPage({
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#101C35] text-white'
-                  : 'bg-white text-[#8B91A8] hover:text-[#101C35]'
+                  ? 'bg-nf-ink text-white'
+                  : 'bg-white text-nf-muted hover:text-nf-ink'
               }`}
             >
               {tab.label}
@@ -382,14 +379,15 @@ export function BusinessAnalyticsPage({
           ))}
         </div>
 
-        {(activeTab === 'all' || activeTab === 'financial') && (
+        {!isLoading && error && <p className="nf-unavailable" role="status">Analytics unavailable. Retry to load the selected period.</p>}
+        {(!error || isLoading) && (activeTab === 'all' || activeTab === 'financial') && (
           <FinancialAnalyticsSection
             financial={data?.financial ?? null}
             isLoading={isLoading}
           />
         )}
 
-        {(activeTab === 'all' || activeTab === 'sales_customers') && (
+        {(!error || isLoading) && (activeTab === 'all' || activeTab === 'sales_customers') && (
           <SalesAndCustomerAnalyticsSection
             sales={data?.sales ?? null}
             customers={data?.customers ?? null}
@@ -397,7 +395,7 @@ export function BusinessAnalyticsPage({
           />
         )}
 
-        {(activeTab === 'all' || activeTab === 'execution') && (
+        {(!error || isLoading) && (activeTab === 'all' || activeTab === 'execution') && (
           <ProjectAndTaskAnalyticsSection
             projects={data?.projects ?? null}
             tasks={data?.tasks ?? null}

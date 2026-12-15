@@ -1,221 +1,194 @@
-import {
-  ArrowUpRight,
-  CalendarClock,
-  Check,
-  CheckCircle2,
-  Clock,
-  Lightbulb,
-  RotateCcw,
-  Sparkles,
-  XCircle,
-} from 'lucide-react';
-import type { ActiveNavSection } from '../../layouts/DashboardLayout';
-import type {
-  PulseAlert,
-  PulseAlertStatus,
-  PulseSeverity,
-} from '../../types/api';
+import { useState } from 'react';
+import { ChevronDown, MessageSquareText, X } from 'lucide-react';
+import type { Account } from '../../layouts/workspace';
+import type { PulseAlertStatus } from '../../types/api';
+import { Dialog } from '../../components/Dialog';
+import { formatShortDate } from '../dashboard/formatters';
+import { sourceFor, uuidPattern, type Insight, type ReviewData } from '../intelligence/links';
+import { OpenSource, InvoiceDisclosure } from '../intelligence/SourceRecord';
 
-interface PulseAlertCardProps {
-  alert: PulseAlert;
-  persistenceReady: boolean;
-  isUpdating: boolean;
-  onUpdateStatus: (alertId: string, nextStatus: PulseAlertStatus) => void;
-  onNavigate: (section: ActiveNavSection) => void;
+function detectedAt(time: string) {
+  const date = new Date(time);
+  return Number.isNaN(date.getTime())
+    ? time
+    : date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-const SEVERITY_STYLES: Record<PulseSeverity, string> = {
-  Critical: 'border-rose-300 bg-rose-100 text-rose-800',
-  High: 'border-rose-200 bg-rose-50 text-rose-700',
-  Medium: 'border-amber-200 bg-amber-50 text-amber-800',
-  Low: 'border-[#2563EB]/25 bg-[#2563EB]/10 text-[#2563EB]',
-};
-
-const STATUS_STYLES: Record<PulseAlertStatus, string> = {
-  Active: 'border-slate-200 bg-white text-[#101C35]',
-  Acknowledged: 'border-cyan-200 bg-cyan-50 text-cyan-800',
-  Resolved: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  Dismissed: 'border-slate-200 bg-slate-100 text-slate-600',
-};
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) return '—';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+interface Props {
+  insight: Insight;
+  account: Account;
+  review?: ReviewData;
+  ask: () => void;
+  close?: () => void;
+  update?: (status: PulseAlertStatus) => Promise<void>;
+  busy: boolean;
 }
-
-export function PulseAlertCard({
-  alert,
-  persistenceReady,
-  isUpdating,
-  onUpdateStatus,
-  onNavigate,
-}: PulseAlertCardProps) {
-  const isOpen = alert.status === 'Active' || alert.status === 'Acknowledged';
-  const canNavigate =
-    alert.module_section !== 'pulse' && alert.module_section !== undefined;
-
+export function PulseAlertCard({ insight, account, review, ask, close, update, busy }: Props) {
+  const [confirm, setConfirm] = useState<PulseAlertStatus>();
+  const { alert: a } = insight;
+  const notification =
+    a.rule_code === 'AUTOMATION_NOTIFICATION' &&
+    a.record_type === 'workflow' &&
+    a.module_section === 'pulse';
+  const workflowId =
+    notification &&
+    !review &&
+    account.auth?.workspaceSyncStatus === 'synced' &&
+    a.workspace_id === account.auth.activeWorkspaceId &&
+    a.workspace_id === account.auth.authMe?.workspace_id &&
+    account.auth.authMe?.permissions.automation?.can_view === true &&
+    account.canView('automation') &&
+    a.record_id &&
+    uuidPattern.test(a.record_id)
+      ? a.record_id
+      : null;
+  const history = a.status === 'Resolved' || a.status === 'Dismissed';
+  const options: [PulseAlertStatus, string][] = history
+    ? [['Active', 'Reopen']]
+    : [
+        a.status === 'Active' ? ['Acknowledged', 'Acknowledge'] : ['Active', 'Return to active'],
+        ['Resolved', 'Resolve'],
+        ['Dismissed', 'Dismiss'],
+      ];
   return (
-    <article className="rounded-2xl border border-[#8B91A8]/20 bg-white p-5 shadow-xs transition hover:border-[#2563EB]/30">
-      {/* Header Row */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${SEVERITY_STYLES[alert.severity]}`}
-            >
-              {alert.severity}
-            </span>
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[alert.status]}`}
-            >
-              {alert.status}
-              {alert.status === 'Resolved' && alert.resolved_by === 'auto'
-                ? ' (Auto)'
-                : ''}
-            </span>
-            <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 text-xs font-medium text-[#64748B]">
-              {alert.module}
-            </span>
-            {alert.metric_value && (
-              <span className="rounded-md bg-[#101C35]/5 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#101C35]">
-                {alert.metric_value}
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-2.5 text-base font-semibold text-[#101C35]">
-            {alert.title}
-          </h3>
-          <p className="mt-1 text-sm leading-relaxed text-[#64748B]">
-            {alert.description}
-          </p>
+    <article className="ix-detail" aria-label="Alert details">
+      <div className="ix-split">
+        <div className="ix-level" data-level={a.severity}>
+          <i />
+          {a.severity}
+          <span>{a.status}</span>
         </div>
-
-        {/* Navigation Link to Affected Module */}
-        {canNavigate && (
-          <button
-            type="button"
-            onClick={() => onNavigate(alert.module_section)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#2563EB]/25 bg-[#2563EB]/8 px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition hover:bg-[#2563EB] hover:text-white"
-          >
-            <span>Open {alert.module}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        {close && (
+          <button aria-label="Close alert" className="ix-icon" onClick={close}>
+            <X />
           </button>
         )}
       </div>
-
-      {/* Why It Matters + Recommended Action */}
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div
-          className="rounded-xl border border-[#7C6CF2]/20 p-3.5"
-          style={{ backgroundColor: 'rgba(124, 108, 242, 0.06)' }}
-        >
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5B4CD4]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Why It Matters</span>
+      <h2>{a.title}</h2>
+      <p>{a.description}</p>
+      <InvoiceDisclosure {...{ insight, account, review }} />
+      <details className="ix-why">
+        <summary>
+          Why it matters <ChevronDown />
+        </summary>
+        <p>{a.why_it_matters}</p>
+        <dl>
+          <div>
+            <dt>Record</dt>
+            <dd>{a.record_label || a.module}</dd>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#101C35]">
-            {alert.why_it_matters}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#2563EB]/20 bg-[#2563EB]/5 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2563EB]">
-            <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Recommended Action</span>
+          {a.metric_value && (
+            <div>
+              <dt>Metric</dt>
+              <dd>{a.metric_value}</dd>
+            </div>
+          )}
+          {a.due_date && (
+            <div>
+              <dt>Due</dt>
+              <dd>{formatShortDate(a.due_date)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>First detected</dt>
+            <dd>{detectedAt(a.first_detected_at)}</dd>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#101C35]">
-            {alert.recommended_action}
-          </p>
-        </div>
+          <div>
+            <dt>Last detected</dt>
+            <dd>{detectedAt(a.last_detected_at)}</dd>
+          </div>
+          {a.acknowledged_at && (
+            <div>
+              <dt>Acknowledged</dt>
+              <dd>{detectedAt(a.acknowledged_at)}</dd>
+            </div>
+          )}
+          {a.resolved_at && (
+            <div>
+              <dt>Resolved</dt>
+              <dd>{detectedAt(a.resolved_at)}</dd>
+            </div>
+          )}
+          {a.resolved_by && (
+            <div>
+              <dt>Resolved by</dt>
+              <dd>{a.resolved_by}</dd>
+            </div>
+          )}
+        </dl>
+      </details>
+      <div className="ix-recommend">
+        <h3>Recommended action</h3>
+        <p>{a.recommended_action}</p>
       </div>
-
-      {/* Footer: Record Reference, Timestamps, Status Actions */}
-      <div className="mt-4 flex flex-col gap-3 border-t border-[#8B91A8]/15 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#8B91A8]">
-          {alert.record_label && (
-            <span>
-              Record:{' '}
-              <strong className="font-medium text-[#101C35]">
-                {alert.record_label}
-              </strong>
-            </span>
-          )}
-          {alert.due_date && (
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock className="h-3 w-3" aria-hidden="true" />
-              Due {alert.due_date}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1">
-            <Clock className="h-3 w-3" aria-hidden="true" />
-            Detected {formatDateTime(alert.first_detected_at)}
-          </span>
-          <span>Updated {formatDateTime(alert.last_detected_at)}</span>
-          {alert.resolved_at && (
-            <span className="text-emerald-700">
-              Resolved {formatDateTime(alert.resolved_at)}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!persistenceReady ? (
-            <span className="text-[11px] text-amber-700">
-              Apply migration 0006 to manage alert status
-            </span>
-          ) : isOpen ? (
-            <>
-              {alert.status === 'Active' && (
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() => onUpdateStatus(alert.id, 'Acknowledged')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-xs font-medium text-cyan-800 transition hover:bg-cyan-100 disabled:opacity-50"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  Acknowledge
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onUpdateStatus(alert.id, 'Resolved')}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Resolve
-              </button>
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onUpdateStatus(alert.id, 'Dismissed')}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-              >
-                <XCircle className="h-3.5 w-3.5" />
-                Dismiss
-              </button>
-            </>
-          ) : (
+      <div className="ix-actions">
+        {sourceFor(a, account) && account.canView('copilot') && (
+          <button className="ix-btn solid" onClick={ask}>
+            <MessageSquareText />
+            Ask Copilot
+          </button>
+        )}
+        {notification ? (
+          workflowId ? (
             <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateStatus(alert.id, 'Active')}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#101C35] transition hover:bg-slate-50 disabled:opacity-50"
+              className="ix-btn"
+              onClick={() => {
+                location.hash = '#automation?workflow=' + workflowId;
+              }}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reopen Alert
+              Open workflow
+            </button>
+          ) : (
+            <p className="ix-note">Workflow access unavailable.</p>
+          )
+        ) : (
+          <OpenSource {...{ insight, account, review }} />
+        )}
+        {a.record_type === 'invoice' &&
+          account.canView('nexus') &&
+          (account.preview || account.auth?.authMe?.permissions.finance?.can_view) &&
+          sourceFor(a, account)?.recordId && (
+            <button
+              className="ix-btn"
+              onClick={() => {
+                location.hash = '#nexus?invoice=' + a.record_id;
+              }}
+            >
+              View in Nexus
             </button>
           )}
-        </div>
       </div>
+      {update && (
+        <div className="ix-status-actions">
+          {options.map(([status, label]) => (
+            <button key={status} disabled={busy} onClick={() => setConfirm(status)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {confirm && update && (
+        <Dialog title={'Change status to ' + confirm + '?'} onClose={() => setConfirm(undefined)}>
+          <p>{a.title}</p>
+          <p className="nf-note">
+            This updates the Pulse alert only. The source record stays unchanged.
+          </p>
+          <div className="ix-actions">
+            <button className="nf-button" data-initial onClick={() => setConfirm(undefined)}>
+              Cancel
+            </button>
+            <button
+              className="nf-button primary"
+              onClick={() => {
+                setConfirm(undefined);
+                void update(confirm);
+              }}
+            >
+              Confirm status
+            </button>
+          </div>
+        </Dialog>
+      )}
     </article>
   );
 }

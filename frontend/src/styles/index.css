@@ -1,18 +1,30 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import './emerald.css';
+@import './dashboard.css';
 
-@theme {
-  --color-navy: #101C35;
-  --color-electric-blue: #2563EB;
-  --color-cyan: #22C7D6;
-  --color-soft-white: #F5F7FB;
-  --color-muted-grey: #8B91A8;
-  --color-soft-violet: #7C6CF2;
+/* Map the shared Emerald palette to the existing Tailwind components. */
+@theme inline {
+  --color-nf-ink: var(--ink);
+  --color-nf-action: var(--emerald);
+  --color-nf-active: var(--hover);
+  --color-nf-muted: var(--muted);
+  --color-nf-canvas: var(--canvas);
+  --color-nf-teal: #126e6a;
+  --color-nf-ochre: #956216;
 }
-
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #101C35;
-  background-color: #F5F7FB;
+  font-family:
+    'Geist Variable',
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background-color: var(--canvas);
 }
 
 @keyframes nfFadeInUp {

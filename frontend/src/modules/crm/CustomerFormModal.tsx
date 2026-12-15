@@ -87,21 +87,21 @@ export function CustomerFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="customer-modal-title"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#8B91A8]/15 pb-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-nf-muted/15 pb-4">
           <div>
             <h2
               id="customer-modal-title"
-              className="text-base font-semibold text-[#101C35]"
+              className="text-base font-semibold text-nf-ink"
             >
               {initialCustomer ? 'Edit Customer' : 'Add Customer'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#8B91A8]">
+            <p className="mt-0.5 text-xs text-nf-muted">
               {initialCustomer
                 ? 'Update customer profile and account details'
                 : 'Create a new customer profile in your CRM'}
@@ -111,7 +111,7 @@ export function CustomerFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -129,7 +129,7 @@ export function CustomerFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Full Name <span className="text-rose-500">*</span>
               </label>
               <input
@@ -138,12 +138,12 @@ export function CustomerFormModal({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Sarah Johnson"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Company Name
               </label>
               <input
@@ -151,12 +151,12 @@ export function CustomerFormModal({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g. Acme Robotics"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Email
               </label>
               <input
@@ -164,12 +164,12 @@ export function CustomerFormModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Phone
               </label>
               <input
@@ -177,12 +177,12 @@ export function CustomerFormModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+1 (555) 234-5678"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Website
               </label>
               <input
@@ -190,19 +190,19 @@ export function CustomerFormModal({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://company.com"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Customer Type
                 </label>
                 <select
                   value={customerType}
                   onChange={(e) => setCustomerType(e.target.value as CustomerType)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   {CUSTOMER_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -213,13 +213,13 @@ export function CustomerFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as CustomerStatus)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   {CUSTOMER_STATUSES.map((item) => (
                     <option key={item} value={item}>
@@ -232,7 +232,7 @@ export function CustomerFormModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#101C35]">
+            <label className="block text-xs font-medium text-nf-ink">
               Address
             </label>
             <input
@@ -240,12 +240,12 @@ export function CustomerFormModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Street, city, country"
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#101C35]">
+            <label className="block text-xs font-medium text-nf-ink">
               Notes
             </label>
             <textarea
@@ -253,23 +253,23 @@ export function CustomerFormModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Key context, preferences, or account details..."
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#8B91A8]/15 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-nf-muted/15 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-lg border border-[#8B91A8]/30 bg-white px-4 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+              className="rounded-lg border border-nf-muted/30 bg-white px-4 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active disabled:opacity-60"
             >
               {isSaving
                 ? 'Saving...'

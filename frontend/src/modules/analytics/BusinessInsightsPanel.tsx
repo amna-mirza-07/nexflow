@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Info,
-  Sparkles,
 } from 'lucide-react';
 import type { ActiveNavSection } from '../../layouts/DashboardLayout';
 import type { AnalyticsInsight, InsightSeverity } from '../../types/api';
@@ -47,10 +46,10 @@ const SEVERITY_CONFIG: Record<
     Icon: CheckCircle2,
   },
   low: {
-    badge: 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20',
+    badge: 'bg-nf-action/10 text-nf-action border-nf-action/20',
     label: 'Observation',
-    border: 'border-[#8B91A8]/20',
-    iconBg: 'bg-[#2563EB]/10 text-[#2563EB]',
+    border: 'border-nf-muted/15',
+    iconBg: 'bg-nf-action/10 text-nf-action',
     Icon: Info,
   },
 };
@@ -63,24 +62,21 @@ export function BusinessInsightsPanel({
   return (
     <section
       aria-label="Rule-Based Business Insights"
-      className="rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs"
+      className="rounded-lg border border-nf-muted/15 bg-white p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7C6CF2]/12 text-[#7C6CF2]">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </div>
           <div>
-            <h2 className="text-base font-semibold text-[#101C35]">
-              Actionable Business Insights
+            <h2 className="text-base font-semibold text-nf-ink">
+              Business insights
             </h2>
-            <p className="text-xs text-[#8B91A8]">
-              Evidence-backed observations calculated directly from your workspace records
+            <p className="text-xs text-nf-muted">
+              Calculated from workspace records for this period.
             </p>
           </div>
         </div>
-        <span className="rounded-full bg-[#7C6CF2]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#7C6CF2]">
-          Rule-Based Engine
+        <span className="py-0.5 text-[11px] font-medium text-nf-teal">
+          Rule-based
         </span>
       </div>
 
@@ -89,16 +85,16 @@ export function BusinessInsightsPanel({
           {[1, 2].map((idx) => (
             <div
               key={idx}
-              className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]"
+              className="h-28 animate-pulse rounded-lg bg-nf-canvas"
             />
           ))}
         </div>
       ) : insights.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/60 px-6 py-8 text-center">
-          <p className="text-sm font-semibold text-[#101C35]">
+        <div className="mt-4 rounded-lg border border-dashed border-nf-muted/30 bg-nf-canvas/60 px-6 py-8 text-center">
+          <p className="text-sm font-semibold text-nf-ink">
             No triggered insights for this period
           </p>
-          <p className="mx-auto mt-1 max-w-lg text-xs text-[#8B91A8]">
+          <p className="mx-auto mt-1 max-w-lg text-xs text-nf-muted">
             Insights appear only when real payment, expense, sales, customer, project, or task thresholds are supported by workspace data.
           </p>
         </div>
@@ -110,7 +106,7 @@ export function BusinessInsightsPanel({
             return (
               <article
                 key={insight.id}
-                className={`flex flex-col justify-between gap-3 rounded-xl border bg-[#F5F7FB]/40 p-4 ${cfg.border}`}
+                className={`flex flex-col justify-between gap-3 rounded-lg border bg-nf-canvas/40 p-4 ${cfg.border}`}
               >
                 <div className="flex items-start gap-3">
                   <div
@@ -125,27 +121,27 @@ export function BusinessInsightsPanel({
                       >
                         {cfg.label}
                       </span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#101C35] tabular-nums">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-nf-ink tabular-nums">
                         {insight.supporting_metric}
                       </span>
                     </div>
-                    <h3 className="mt-1.5 text-sm font-semibold text-[#101C35]">
+                    <h3 className="mt-1.5 text-sm font-semibold text-nf-ink">
                       {insight.title}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#8B91A8]">
+                    <p className="mt-1 text-xs leading-relaxed text-nf-muted">
                       {insight.explanation}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#8B91A8]/15 pt-2.5 text-[11px]">
-                  <span className="font-medium text-[#8B91A8]">
+                <div className="flex items-center justify-between border-t border-nf-muted/15 pt-2.5 text-[11px]">
+                  <span className="font-medium text-nf-muted">
                     Source: {insight.module}
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigate(insight.module_section)}
-                    className="inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline"
+                    className="inline-flex items-center gap-1 font-medium text-nf-action hover:underline"
                   >
                     Open {insight.module}
                     <ArrowRight className="h-3 w-3" />

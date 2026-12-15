@@ -30,15 +30,16 @@ export function PipelineAnalyticsBar({
       {/* Core Pipeline Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <KpiCard
+          unavailable={!analytics}
           title="Active Opportunities"
           formattedValue={formatInteger(analytics?.total_active_opportunities)}
           hasValue={analytics !== null}
           description="Open deals in New, Contacted, Interested, or Negotiation"
           icon={Briefcase}
-          accent="blue"
           isLoading={isLoading}
         />
         <KpiCard
+          unavailable={!analytics}
           title="Active Pipeline Value"
           formattedValue={formatCurrency(
             analytics?.total_active_pipeline_value,
@@ -47,37 +48,37 @@ export function PipelineAnalyticsBar({
           hasValue={analytics !== null}
           description="Total estimated value of active open deals"
           icon={TrendingUp}
-          accent="cyan"
           isLoading={isLoading}
         />
         <KpiCard
+          unavailable={!analytics}
           title="Won Deal Value"
           formattedValue={formatCurrency(analytics?.won_deal_value, currency)}
           hasValue={analytics !== null}
           description="Total revenue value across closed-won deals"
           icon={Trophy}
-          accent="violet"
           isLoading={isLoading}
         />
         <KpiCard
+          unavailable={!analytics}
           title="Won Deals"
           formattedValue={formatInteger(analytics?.won_deals_count)}
           hasValue={analytics !== null}
           description="Opportunities successfully closed as Won"
           icon={CheckCircle2}
-          accent="cyan"
           isLoading={isLoading}
         />
         <KpiCard
+          unavailable={!analytics}
           title="Lost Deals"
           formattedValue={formatInteger(analytics?.lost_deals_count)}
           hasValue={analytics !== null}
           description="Closed-lost opportunities excluded from active pipeline"
           icon={XCircle}
-          accent="navy"
           isLoading={isLoading}
         />
         <KpiCard
+          unavailable={!analytics}
           title="Conversion Rate"
           formattedValue={
             hasConversion ? `${analytics!.conversion_rate!.toFixed(1)}%` : '—'
@@ -85,22 +86,21 @@ export function PipelineAnalyticsBar({
           hasValue={analytics !== null && hasConversion}
           description="Won deals divided by all closed deals (Won + Lost)"
           icon={Percent}
-          accent="blue"
           isLoading={isLoading}
           emptyLabel="No closed deals (Won or Lost) yet"
         />
       </div>
 
       {/* Stage Breakdown Strip */}
-      <section
+      {analytics && <section
         aria-label="Deals and Value by Stage"
-        className="rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-xs"
+        className="rounded-lg border border-nf-muted/15 bg-white p-4"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#8B91A8]">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-nf-muted">
             Stage Breakdown
           </h3>
-          <span className="text-[11px] text-[#8B91A8]">
+          <span className="text-[11px] text-nf-muted">
             Deals &amp; value by stage
           </span>
         </div>
@@ -112,7 +112,7 @@ export function PipelineAnalyticsBar({
             return (
               <div
                 key={stage}
-                className="rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/60 p-3"
+                className="rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
@@ -120,18 +120,18 @@ export function PipelineAnalyticsBar({
                   >
                     {stage}
                   </span>
-                  <span className="text-xs font-semibold text-[#101C35] tabular-nums">
+                  <span className="text-xs font-semibold text-nf-ink tabular-nums">
                     {isLoading ? '—' : count}
                   </span>
                 </div>
-                <p className="mt-2 text-xs font-semibold text-[#101C35] tabular-nums">
+                <p className="mt-2 text-xs font-semibold text-nf-ink tabular-nums">
                   {isLoading ? '—' : formatCurrency(value, currency)}
                 </p>
               </div>
             );
           })}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

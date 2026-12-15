@@ -9,7 +9,7 @@ interface UseDashboardOverviewResult {
   refresh: () => void;
 }
 
-export function useDashboardOverview(): UseDashboardOverviewResult {
+export function useDashboardOverview(enabled = true): UseDashboardOverviewResult {
   const [data, setData] = useState<DashboardOverviewResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,22 +20,22 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
+    setData(null);
     setIsLoading(true);
     setError(null);
 
     fetchDashboardOverview(controller.signal)
       .then((overview) => {
-        setData(overview);
+        if (!controller.signal.aborted) setData(overview);
       })
       .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        if (controller.signal.aborted) {
           return;
         }
         const message =
-          err instanceof Error
-            ? err.message
-            : 'Unable to reach the NexFlow backend right now.';
+          err instanceof Error ? err.message : 'Unable to reach the NexFlow backend right now.';
         setError(message);
       })
       .finally(() => {
@@ -47,7 +47,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     return () => {
       controller.abort();
     };
-  }, [reloadToken]);
+  }, [enabled, reloadToken]);
 
   return { data, isLoading, error, refresh };
 }
