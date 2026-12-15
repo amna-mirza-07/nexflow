@@ -88,25 +88,25 @@ export function RecordPaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-payment-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/15 pb-4">
+      <div className="w-full max-w-md rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-nf-muted/15 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-nf-action/10 text-nf-action">
               <CreditCard className="h-4 w-4" />
             </div>
             <div>
               <h2
                 id="record-payment-title"
-                className="text-base font-semibold text-[#101C35]"
+                className="text-base font-semibold text-nf-ink"
               >
                 Record Payment
               </h2>
-              <p className="text-xs text-[#8B91A8]">
+              <p className="text-xs text-nf-muted">
                 {invoice.invoice_number}
                 {invoice.customer_name ? ` • ${invoice.customer_name}` : ''}
               </p>
@@ -116,29 +116,29 @@ export function RecordPaymentModal({
             type="button"
             onClick={onClose}
             aria-label="Close payment modal"
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Balance Summary */}
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F5F7FB] p-3 text-xs">
+        <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-nf-canvas p-3 text-xs">
           <div>
-            <p className="text-[11px] text-[#8B91A8]">Total</p>
-            <p className="font-semibold text-[#101C35] tabular-nums">
+            <p className="text-[11px] text-nf-muted">Total</p>
+            <p className="font-semibold text-nf-ink tabular-nums">
               {formatCurrency(invoice.total_amount, currency)}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8B91A8]">Paid</p>
+            <p className="text-[11px] text-nf-muted">Paid</p>
             <p className="font-semibold text-emerald-700 tabular-nums">
               {formatCurrency(invoice.paid_amount, currency)}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8B91A8]">Balance Due</p>
-            <p className="font-semibold text-[#2563EB] tabular-nums">
+            <p className="text-[11px] text-nf-muted">Balance Due</p>
+            <p className="font-semibold text-nf-action tabular-nums">
               {formatCurrency(invoice.balance_due, currency)}
             </p>
           </div>
@@ -156,13 +156,13 @@ export function RecordPaymentModal({
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Amount Received ({currency}) <span className="text-rose-500">*</span>
               </label>
               <button
                 type="button"
                 onClick={() => setAmount(String(invoice.balance_due))}
-                className="text-[11px] font-medium text-[#2563EB] hover:underline"
+                className="text-[11px] font-medium text-nf-action hover:underline"
               >
                 Use Full Balance
               </button>
@@ -175,13 +175,13 @@ export function RecordPaymentModal({
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Payment Date <span className="text-rose-500">*</span>
               </label>
               <input
@@ -189,12 +189,12 @@ export function RecordPaymentModal({
                 required
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Method
               </label>
               <select
@@ -202,7 +202,7 @@ export function RecordPaymentModal({
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -214,7 +214,7 @@ export function RecordPaymentModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#101C35]">
+            <label className="block text-xs font-medium text-nf-ink">
               Reference / Transaction ID
             </label>
             <input
@@ -222,12 +222,12 @@ export function RecordPaymentModal({
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="e.g. WIRE-4829 or Stripe #ch_..."
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#101C35]">
+            <label className="block text-xs font-medium text-nf-ink">
               Notes
             </label>
             <textarea
@@ -235,23 +235,23 @@ export function RecordPaymentModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional payment memo..."
-              className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#8B91A8]/15 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-nf-muted/15 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-lg border border-[#8B91A8]/30 px-4 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+              className="rounded-lg border border-nf-muted/30 px-4 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active disabled:opacity-60"
             >
               {isSaving ? 'Recording...' : 'Record Payment'}
             </button>

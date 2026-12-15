@@ -170,23 +170,23 @@ export function OpportunityDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#101C35]/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-nf-ink/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="opportunity-detail-title"
     >
       <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/20 px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-nf-muted/15 px-6 py-4">
           <div>
             <h2
               id="opportunity-detail-title"
-              className="text-lg font-semibold text-[#101C35]"
+              className="text-lg font-semibold text-nf-ink"
             >
               {lead?.title ?? 'Deal Details'}
             </h2>
             {lead && (
-              <p className="mt-0.5 text-xs text-[#8B91A8]">
+              <p className="mt-0.5 text-xs text-nf-muted">
                 {lead.contact_name}
                 {lead.company_name ? ` • ${lead.company_name}` : ''}
               </p>
@@ -200,7 +200,7 @@ export function OpportunityDetailModal({
                   onClose();
                   onEdit(lead);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit Deal
@@ -210,7 +210,7 @@ export function OpportunityDetailModal({
               type="button"
               onClick={onClose}
               aria-label="Close deal details"
-              className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+              className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
             >
               <X className="h-5 w-5" />
             </button>
@@ -230,29 +230,29 @@ export function OpportunityDetailModal({
 
           {isLoading ? (
             <div className="space-y-4">
-              <div className="h-24 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-32 animate-pulse rounded-xl bg-[#F5F7FB]" />
+              <div className="h-24 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-32 animate-pulse rounded-lg bg-nf-canvas" />
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               {error}
             </div>
           ) : lead && detail ? (
             <>
               {/* Deal Summary Strip */}
-              <div className="grid grid-cols-1 gap-4 rounded-xl bg-[#F5F7FB] p-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 rounded-lg bg-nf-canvas p-4 sm:grid-cols-3">
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Estimated Deal Value
                   </p>
-                  <p className="mt-1 text-lg font-semibold text-[#101C35] tabular-nums">
+                  <p className="mt-1 text-lg font-semibold text-nf-ink tabular-nums">
                     {formatCurrency(lead.estimated_value)}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Current Stage
                   </p>
                   <select
@@ -281,10 +281,10 @@ export function OpportunityDetailModal({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Lead Source
                   </p>
-                  <p className="mt-1 text-sm font-medium text-[#101C35]">
+                  <p className="mt-1 text-sm font-medium text-nf-ink">
                     {lead.source}
                   </p>
                 </div>
@@ -292,53 +292,53 @@ export function OpportunityDetailModal({
 
               {/* Lead Metadata & Notes */}
               <section className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                <div className="flex items-center gap-2 text-[#101C35]">
-                  <Calendar className="h-4 w-4 text-[#8B91A8]" />
+                <div className="flex items-center gap-2 text-nf-ink">
+                  <Calendar className="h-4 w-4 text-nf-muted" />
                   <span>
                     Expected Close: {formatShortDate(lead.expected_close_date)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[#101C35]">
-                  <Calendar className="h-4 w-4 text-[#2563EB]" />
+                <div className="flex items-center gap-2 text-nf-ink">
+                  <Calendar className="h-4 w-4 text-nf-action" />
                   <span>
                     Next Follow-up: {formatShortDate(lead.follow_up_date)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[#101C35]">
-                  <Mail className="h-4 w-4 text-[#8B91A8]" />
+                <div className="flex items-center gap-2 text-nf-ink">
+                  <Mail className="h-4 w-4 text-nf-muted" />
                   <span>{lead.email || 'No email provided'}</span>
                 </div>
-                <div className="flex items-center gap-2 text-[#101C35]">
-                  <Phone className="h-4 w-4 text-[#8B91A8]" />
+                <div className="flex items-center gap-2 text-nf-ink">
+                  <Phone className="h-4 w-4 text-nf-muted" />
                   <span>{lead.phone || 'No phone provided'}</span>
                 </div>
-                <div className="flex items-center gap-2 text-[#101C35] sm:col-span-2">
-                  <UserCheck className="h-4 w-4 text-[#8B91A8]" />
+                <div className="flex items-center gap-2 text-nf-ink sm:col-span-2">
+                  <UserCheck className="h-4 w-4 text-nf-muted" />
                   <span>Assigned to: {lead.assigned_to || 'Unassigned'}</span>
                 </div>
               </section>
 
               <section>
-                <h3 className="text-xs font-semibold text-[#101C35]">Notes</h3>
-                <p className="mt-1.5 rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/50 p-3 text-xs leading-relaxed text-[#101C35]">
+                <h3 className="text-xs font-semibold text-nf-ink">Notes</h3>
+                <p className="mt-1.5 rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs leading-relaxed text-nf-ink">
                   {lead.notes || 'No deal notes recorded yet.'}
                 </p>
               </section>
 
               {/* Associated Customer Profile */}
-              <section className="rounded-xl border border-[#8B91A8]/20 bg-white p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#8B91A8]">
+              <section className="rounded-lg border border-nf-muted/15 bg-white p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-nf-muted">
                   Associated Customer Profile
                 </h3>
                 {customer ? (
                   <div className="mt-3 space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold text-[#101C35]">
+                        <p className="text-sm font-semibold text-nf-ink">
                           {customer.full_name}
                         </p>
                         {customer.company_name && (
-                          <p className="mt-0.5 flex items-center gap-1 text-[#8B91A8]">
+                          <p className="mt-0.5 flex items-center gap-1 text-nf-muted">
                             <Building2 className="h-3.5 w-3.5" />
                             {customer.company_name}
                           </p>
@@ -350,23 +350,23 @@ export function OpportunityDetailModal({
                         {customer.customer_type} • {customer.status}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-2 pt-2 text-[#101C35] sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 pt-2 text-nf-ink sm:grid-cols-2">
                       <span className="flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 text-[#8B91A8]" />
+                        <Mail className="h-3.5 w-3.5 text-nf-muted" />
                         {customer.email || '—'}
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-[#8B91A8]" />
+                        <Phone className="h-3.5 w-3.5 text-nf-muted" />
                         {customer.phone || '—'}
                       </span>
                       {customer.website && (
                         <span className="flex items-center gap-1.5 sm:col-span-2">
-                          <Globe className="h-3.5 w-3.5 text-[#8B91A8]" />
+                          <Globe className="h-3.5 w-3.5 text-nf-muted" />
                           <a
                             href={customer.website}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#2563EB] hover:underline"
+                            className="text-nf-action hover:underline"
                           >
                             {customer.website}
                           </a>
@@ -375,7 +375,7 @@ export function OpportunityDetailModal({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     This opportunity is not linked to a CRM customer profile
                     yet. Click &ldquo;Edit Deal&rdquo; to associate one.
                   </p>
@@ -385,15 +385,15 @@ export function OpportunityDetailModal({
               {/* Follow-ups */}
               <section>
                 <div className="flex items-center gap-2">
-                  <CalendarPlus className="h-4 w-4 text-[#2563EB]" />
-                  <h3 className="text-sm font-semibold text-[#101C35]">
+                  <CalendarPlus className="h-4 w-4 text-nf-action" />
+                  <h3 className="text-sm font-semibold text-nf-ink">
                     Follow-ups ({detail.follow_ups.length})
                   </h3>
                 </div>
 
                 <form
                   onSubmit={handleScheduleFollowUp}
-                  className="mt-2.5 grid grid-cols-1 gap-2 rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/60 p-3 sm:grid-cols-3"
+                  className="mt-2.5 grid grid-cols-1 gap-2 rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-3 sm:grid-cols-3"
                 >
                   <input
                     type="text"
@@ -401,7 +401,7 @@ export function OpportunityDetailModal({
                     value={followUpTitle}
                     onChange={(e) => setFollowUpTitle(e.target.value)}
                     placeholder="Next follow-up action..."
-                    className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none sm:col-span-2"
+                    className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none sm:col-span-2"
                   />
                   <div className="flex gap-2">
                     <input
@@ -409,12 +409,12 @@ export function OpportunityDetailModal({
                       required
                       value={followUpDueDate}
                       onChange={(e) => setFollowUpDueDate(e.target.value)}
-                      className="min-w-0 flex-1 rounded-lg border border-[#8B91A8]/25 bg-white px-2 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-nf-muted/25 bg-white px-2 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={isSavingFollowUp}
-                      className="shrink-0 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="shrink-0 rounded-lg bg-nf-action px-3 py-1.5 text-xs font-medium text-white hover:bg-nf-active disabled:opacity-60"
                     >
                       Add
                     </button>
@@ -422,7 +422,7 @@ export function OpportunityDetailModal({
                 </form>
 
                 {detail.follow_ups.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     No follow-ups scheduled for this deal.
                   </p>
                 ) : (
@@ -432,7 +432,7 @@ export function OpportunityDetailModal({
                       return (
                         <li
                           key={item.id}
-                          className="flex items-start gap-2.5 rounded-lg border border-[#8B91A8]/20 p-3 text-xs"
+                          className="flex items-start gap-2.5 rounded-lg border border-nf-muted/15 p-3 text-xs"
                         >
                           <button
                             type="button"
@@ -447,20 +447,20 @@ export function OpportunityDetailModal({
                             {isDone ? (
                               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                             ) : (
-                              <Circle className="h-4 w-4 text-[#8B91A8] hover:text-[#2563EB]" />
+                              <Circle className="h-4 w-4 text-nf-muted hover:text-nf-action" />
                             )}
                           </button>
                           <div>
                             <p
                               className={`font-medium ${
                                 isDone
-                                  ? 'text-[#8B91A8] line-through'
-                                  : 'text-[#101C35]'
+                                  ? 'text-nf-muted line-through'
+                                  : 'text-nf-ink'
                               }`}
                             >
                               {item.title}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#8B91A8]">
+                            <p className="mt-0.5 text-[11px] text-nf-muted">
                               Due {formatShortDate(item.due_date)} •{' '}
                               {item.status}
                             </p>
@@ -475,8 +475,8 @@ export function OpportunityDetailModal({
               {/* Interaction History */}
               <section>
                 <div className="flex items-center gap-2">
-                  <MessageSquarePlus className="h-4 w-4 text-[#7C6CF2]" />
-                  <h3 className="text-sm font-semibold text-[#101C35]">
+                  <MessageSquarePlus className="h-4 w-4 text-nf-teal" />
+                  <h3 className="text-sm font-semibold text-nf-ink">
                     Interaction History ({detail.interactions.length})
                   </h3>
                 </div>
@@ -484,14 +484,14 @@ export function OpportunityDetailModal({
                 {lead.customer_id && (
                   <form
                     onSubmit={handleLogInteraction}
-                    className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/60 p-3 sm:flex-row"
+                    className="mt-2.5 flex flex-col gap-2 rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-3 sm:flex-row"
                   >
                     <select
                       value={interactionType}
                       onChange={(e) =>
                         setInteractionType(e.target.value as InteractionType)
                       }
-                      className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     >
                       {INTERACTION_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -505,12 +505,12 @@ export function OpportunityDetailModal({
                       value={interactionSummary}
                       onChange={(e) => setInteractionSummary(e.target.value)}
                       placeholder="Log call, email, or meeting note..."
-                      className="flex-1 rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="flex-1 rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={isSavingInteraction}
-                      className="rounded-lg bg-[#101C35] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#101C35]/90 disabled:opacity-60"
+                      className="rounded-lg bg-nf-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-nf-ink/90 disabled:opacity-60"
                     >
                       Log
                     </button>
@@ -518,7 +518,7 @@ export function OpportunityDetailModal({
                 )}
 
                 {detail.interactions.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     No interactions recorded for this opportunity yet.
                   </p>
                 ) : (
@@ -526,21 +526,21 @@ export function OpportunityDetailModal({
                     {detail.interactions.map((item) => (
                       <li
                         key={item.id}
-                        className="rounded-lg border border-[#8B91A8]/20 p-3 text-xs"
+                        className="rounded-lg border border-nf-muted/15 p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-[#101C35]">
-                            <span className="mr-2 rounded bg-[#7C6CF2]/12 px-2 py-0.5 text-[11px] font-medium text-[#7C6CF2]">
+                          <span className="font-medium text-nf-ink">
+                            <span className="mr-2 rounded bg-nf-teal/12 px-2 py-0.5 text-[11px] font-medium text-nf-teal">
                               {item.interaction_type}
                             </span>
                             {item.summary}
                           </span>
-                          <span className="shrink-0 text-[11px] text-[#8B91A8]">
+                          <span className="shrink-0 text-[11px] text-nf-muted">
                             {formatActivityTimestamp(item.occurred_at)}
                           </span>
                         </div>
                         {item.notes && (
-                          <p className="mt-1 text-[#8B91A8]">{item.notes}</p>
+                          <p className="mt-1 text-nf-muted">{item.notes}</p>
                         )}
                       </li>
                     ))}

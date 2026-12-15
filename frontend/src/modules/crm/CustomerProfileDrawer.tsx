@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Building2,
   CalendarPlus,
@@ -15,6 +15,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useAccount } from '../../layouts/workspace';
+import { validCustomerProfile } from './profile';
 import {
   CUSTOMER_STATUS_BADGE,
   INTERACTION_TYPES,
@@ -54,7 +56,11 @@ export function CustomerProfileDrawer({
   onAddLeadForCustomer,
   onDataChanged,
 }: CustomerProfileDrawerProps) {
-  const [profile, setProfile] = useState<CustomerProfileData | null>(null);
+  const { auth } = useAccount();
+  const workspace = auth?.activeWorkspaceId;
+  const [loadedProfile, setProfile] = useState<CustomerProfileData | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const profile = loadedProfile && customerId && validCustomerProfile(loadedProfile, customerId, workspace) ? loadedProfile : null;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,36 +77,38 @@ export function CustomerProfileDrawer({
   const [isAddingFollowUp, setIsAddingFollowUp] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadProfile = useCallback(
-    (signal?: AbortSignal) => {
-      if (!customerId) return;
-      setIsLoading(true);
-      setError(null);
-      fetchCustomerProfile(customerId, signal)
-        .then((data) => setProfile(data))
-        .catch((err: unknown) => {
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load customer profile.'
-          );
-        })
-        .finally(() => {
-          if (!signal?.aborted) setIsLoading(false);
-        });
-    },
-    [customerId]
-  );
+  const loadProfile = useCallback(() => {
+    if (!customerId) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const signal = controller.signal;
+    setIsLoading(true);
+    setError(null);
+    fetchCustomerProfile(customerId, signal)
+      .then((data) => {
+        if (signal.aborted) return;
+        if (!validCustomerProfile(data, customerId, workspace)) {
+          throw new Error('The customer profile does not match this record or workspace.');
+        }
+        setProfile(data);
+      })
+      .catch((err: unknown) => {
+        if (signal.aborted) return;
+        setProfile(null);
+        setError(err instanceof Error ? err.message : 'Unable to load customer profile.');
+      })
+      .finally(() => {
+        if (!signal.aborted) setIsLoading(false);
+      });
+  }, [customerId, workspace]);
 
   useEffect(() => {
-    if (!customerId) {
-      setProfile(null);
-      return;
-    }
-    const controller = new AbortController();
-    loadProfile(controller.signal);
-    return () => controller.abort();
+    setProfile(null);
+    setError(null);
+    setActionError(null);
+    if (customerId) loadProfile();
+    return () => request.current?.abort();
   }, [customerId, loadProfile]);
 
   if (!customerId) {
@@ -184,30 +192,30 @@ export function CustomerProfileDrawer({
     }
   };
 
-  const customer = profile?.customer;
+  const customer = !isLoading && !error ? profile?.customer : undefined;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#101C35]/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-nf-ink/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="customer-profile-title"
     >
       <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/20 px-6 py-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-nf-muted/15 px-4 py-4 sm:px-6">
+          <div className="min-w-0 break-words">
             <h2
               id="customer-profile-title"
-              className="text-lg font-semibold text-[#101C35]"
+              className="text-lg font-semibold text-nf-ink"
             >
               {customer?.full_name ?? 'Customer Profile'}
             </h2>
             {customer && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8B91A8]">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-nf-muted">
                 {customer.company_name && (
-                  <span className="inline-flex items-center gap-1 font-medium text-[#101C35]">
-                    <Building2 className="h-3.5 w-3.5 text-[#8B91A8]" />
+                  <span className="inline-flex items-center gap-1 font-medium text-nf-ink">
+                    <Building2 className="h-3.5 w-3.5 text-nf-muted" />
                     {customer.company_name}
                   </span>
                 )}
@@ -227,7 +235,7 @@ export function CustomerProfileDrawer({
               <button
                 type="button"
                 onClick={() => onEditCustomer(customer)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit
@@ -237,7 +245,7 @@ export function CustomerProfileDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close customer profile"
-              className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+              className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
             >
               <X className="h-5 w-5" />
             </button>
@@ -245,7 +253,7 @@ export function CustomerProfileDrawer({
         </div>
 
         {/* Drawer Body */}
-        <div className="flex-1 space-y-6 overflow-y-auto p-6">
+        <div className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
           {actionError && (
             <div
               role="alert"
@@ -257,47 +265,48 @@ export function CustomerProfileDrawer({
 
           {isLoading ? (
             <div className="space-y-4">
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-32 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-40 animate-pulse rounded-xl bg-[#F5F7FB]" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-32 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-40 animate-pulse rounded-lg bg-nf-canvas" />
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               {error}
+              <button type="button" onClick={loadProfile} className="ml-3 font-semibold underline">Retry</button>
             </div>
           ) : customer && profile ? (
             <>
               {/* Contact Details Card */}
-              <section className="rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/60 p-4">
+              <section className="rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-4">
                 <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <Mail className="h-4 w-4 shrink-0 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <Mail className="h-4 w-4 shrink-0 text-nf-muted" />
                     <span className="truncate">
                       {customer.email || 'No email added'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <Phone className="h-4 w-4 shrink-0 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <Phone className="h-4 w-4 shrink-0 text-nf-muted" />
                     <span>{customer.phone || 'No phone added'}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <Globe className="h-4 w-4 shrink-0 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <Globe className="h-4 w-4 shrink-0 text-nf-muted" />
                     {customer.website ? (
                       <a
                         href={customer.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 truncate text-[#2563EB] hover:underline"
+                        className="inline-flex items-center gap-1 truncate text-nf-action hover:underline"
                       >
                         {customer.website}
                         <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
                     ) : (
-                      <span className="text-[#8B91A8]">No website added</span>
+                      <span className="text-nf-muted">No website added</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <MapPin className="h-4 w-4 shrink-0 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <MapPin className="h-4 w-4 shrink-0 text-nf-muted" />
                     <span className="truncate">
                       {customer.address || 'No address added'}
                     </span>
@@ -305,12 +314,12 @@ export function CustomerProfileDrawer({
                 </div>
 
                 {customer.notes && (
-                  <p className="mt-3 border-t border-[#8B91A8]/15 pt-3 text-xs leading-relaxed text-[#101C35]">
+                  <p className="mt-3 border-t border-nf-muted/15 pt-3 text-xs leading-relaxed text-nf-ink">
                     {customer.notes}
                   </p>
                 )}
 
-                <p className="mt-3 text-[11px] text-[#8B91A8]">
+                <p className="mt-3 text-[11px] text-nf-muted">
                   Customer since {formatShortDate(customer.created_at)}
                 </p>
               </section>
@@ -318,13 +327,13 @@ export function CustomerProfileDrawer({
               {/* Associated Leads & Opportunities */}
               <section>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[#101C35]">
+                  <h3 className="text-sm font-semibold text-nf-ink">
                     Associated Leads &amp; Opportunities ({profile.leads.length})
                   </h3>
                   <button
                     type="button"
                     onClick={() => onAddLeadForCustomer(customer.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB]/10 px-2.5 py-1.5 text-xs font-medium text-[#2563EB] hover:bg-[#2563EB]/15"
+                    className="inline-flex items-center gap-1 rounded-lg bg-nf-action/10 px-2.5 py-1.5 text-xs font-medium text-nf-action hover:bg-nf-action/15"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Lead
@@ -332,7 +341,7 @@ export function CustomerProfileDrawer({
                 </div>
 
                 {profile.leads.length === 0 ? (
-                  <p className="mt-2 rounded-lg border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/50 p-4 text-xs text-[#8B91A8]">
+                  <p className="mt-2 rounded-lg border border-dashed border-nf-muted/30 bg-nf-canvas/50 p-4 text-xs text-nf-muted">
                     No leads or opportunities linked to this customer yet.
                   </p>
                 ) : (
@@ -340,19 +349,19 @@ export function CustomerProfileDrawer({
                     {profile.leads.map((lead) => (
                       <li
                         key={lead.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-[#8B91A8]/20 bg-white p-3"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-nf-muted/15 bg-white p-3"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[#101C35]">
+                          <p className="truncate text-sm font-medium text-nf-ink">
                             {lead.title}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#8B91A8]">
+                          <p className="mt-0.5 text-xs text-nf-muted">
                             {lead.source} • Close:{' '}
                             {formatShortDate(lead.expected_close_date)}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2.5">
-                          <span className="text-xs font-semibold text-[#101C35] tabular-nums">
+                          <span className="text-xs font-semibold text-nf-ink tabular-nums">
                             {formatCurrency(lead.estimated_value)}
                           </span>
                           <span
@@ -370,15 +379,15 @@ export function CustomerProfileDrawer({
               {/* Follow-ups */}
               <section>
                 <div className="flex items-center gap-2">
-                  <CalendarPlus className="h-4 w-4 text-[#2563EB]" />
-                  <h3 className="text-sm font-semibold text-[#101C35]">
+                  <CalendarPlus className="h-4 w-4 text-nf-action" />
+                  <h3 className="text-sm font-semibold text-nf-ink">
                     Follow-ups ({profile.follow_ups.length})
                   </h3>
                 </div>
 
                 <form
                   onSubmit={handleAddFollowUp}
-                  className="mt-2.5 grid grid-cols-1 gap-2 rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/60 p-3 sm:grid-cols-3"
+                  className="mt-2.5 grid grid-cols-1 gap-2 rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-3 sm:grid-cols-3"
                 >
                   <input
                     type="text"
@@ -386,33 +395,33 @@ export function CustomerProfileDrawer({
                     value={followUpTitle}
                     onChange={(e) => setFollowUpTitle(e.target.value)}
                     placeholder="Follow-up task..."
-                    className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none sm:col-span-2"
+                    className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none sm:col-span-2"
                   />
                   <input
                     type="date"
                     required
                     value={followUpDueDate}
                     onChange={(e) => setFollowUpDueDate(e.target.value)}
-                    className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                    className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                   />
                   <input
                     type="text"
                     value={followUpNotes}
                     onChange={(e) => setFollowUpNotes(e.target.value)}
                     placeholder="Optional notes..."
-                    className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none sm:col-span-2"
+                    className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none sm:col-span-2"
                   />
                   <button
                     type="submit"
                     disabled={isAddingFollowUp}
-                    className="rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+                    className="rounded-lg bg-nf-action px-3 py-1.5 text-xs font-medium text-white hover:bg-nf-active disabled:opacity-60"
                   >
                     {isAddingFollowUp ? 'Saving...' : 'Schedule'}
                   </button>
                 </form>
 
                 {profile.follow_ups.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     No follow-ups scheduled for this customer.
                   </p>
                 ) : (
@@ -422,7 +431,7 @@ export function CustomerProfileDrawer({
                       return (
                         <li
                           key={item.id}
-                          className="flex items-start justify-between gap-3 rounded-lg border border-[#8B91A8]/20 p-3 text-xs"
+                          className="flex items-start justify-between gap-3 rounded-lg border border-nf-muted/15 p-3 text-xs"
                         >
                           <div className="flex items-start gap-2.5">
                             <button
@@ -433,30 +442,30 @@ export function CustomerProfileDrawer({
                                   ? 'Mark follow-up as pending'
                                   : 'Mark follow-up as completed'
                               }
-                              className="mt-0.5 text-[#2563EB] hover:text-[#1D4ED8]"
+                              className="mt-0.5 text-nf-action hover:text-nf-active"
                             >
                               {isDone ? (
                                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                               ) : (
-                                <Circle className="h-4 w-4 text-[#8B91A8]" />
+                                <Circle className="h-4 w-4 text-nf-muted" />
                               )}
                             </button>
                             <div>
                               <p
                                 className={`font-medium ${
                                   isDone
-                                    ? 'text-[#8B91A8] line-through'
-                                    : 'text-[#101C35]'
+                                    ? 'text-nf-muted line-through'
+                                    : 'text-nf-ink'
                                 }`}
                               >
                                 {item.title}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#8B91A8]">
+                              <p className="mt-0.5 text-[11px] text-nf-muted">
                                 Due {formatShortDate(item.due_date)} •{' '}
                                 {item.status}
                               </p>
                               {item.notes && (
-                                <p className="mt-1 text-[#8B91A8]">
+                                <p className="mt-1 text-nf-muted">
                                   {item.notes}
                                 </p>
                               )}
@@ -466,7 +475,7 @@ export function CustomerProfileDrawer({
                             type="button"
                             onClick={() => handleDeleteFollowUp(item.id)}
                             aria-label="Delete follow-up"
-                            className="rounded p-1 text-[#8B91A8] hover:bg-rose-50 hover:text-rose-600"
+                            className="rounded p-1 text-nf-muted hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -480,15 +489,15 @@ export function CustomerProfileDrawer({
               {/* Interaction History */}
               <section>
                 <div className="flex items-center gap-2">
-                  <MessageSquarePlus className="h-4 w-4 text-[#7C6CF2]" />
-                  <h3 className="text-sm font-semibold text-[#101C35]">
+                  <MessageSquarePlus className="h-4 w-4 text-nf-teal" />
+                  <h3 className="text-sm font-semibold text-nf-ink">
                     Interaction History ({profile.interactions.length})
                   </h3>
                 </div>
 
                 <form
                   onSubmit={handleAddInteraction}
-                  className="mt-2.5 space-y-2 rounded-xl border border-[#8B91A8]/20 bg-[#F5F7FB]/60 p-3"
+                  className="mt-2.5 space-y-2 rounded-lg border border-nf-muted/15 bg-nf-canvas/60 p-3"
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <select
@@ -496,7 +505,7 @@ export function CustomerProfileDrawer({
                       onChange={(e) =>
                         setInteractionType(e.target.value as InteractionType)
                       }
-                      className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     >
                       {INTERACTION_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -510,7 +519,7 @@ export function CustomerProfileDrawer({
                       value={interactionSummary}
                       onChange={(e) => setInteractionSummary(e.target.value)}
                       placeholder="Summary of interaction..."
-                      className="rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none sm:col-span-2"
+                      className="rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none sm:col-span-2"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -519,12 +528,12 @@ export function CustomerProfileDrawer({
                       value={interactionNotes}
                       onChange={(e) => setInteractionNotes(e.target.value)}
                       placeholder="Detailed notes (optional)..."
-                      className="flex-1 rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                      className="flex-1 rounded-lg border border-nf-muted/25 bg-white px-2.5 py-1.5 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={isAddingInteraction}
-                      className="rounded-lg bg-[#101C35] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#101C35]/90 disabled:opacity-60"
+                      className="rounded-lg bg-nf-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-nf-ink/90 disabled:opacity-60"
                     >
                       {isAddingInteraction ? 'Logging...' : 'Log Interaction'}
                     </button>
@@ -532,7 +541,7 @@ export function CustomerProfileDrawer({
                 </form>
 
                 {profile.interactions.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     No interactions recorded yet.
                   </p>
                 ) : (
@@ -540,21 +549,21 @@ export function CustomerProfileDrawer({
                     {profile.interactions.map((item) => (
                       <li
                         key={item.id}
-                        className="rounded-lg border border-[#8B91A8]/20 p-3 text-xs"
+                        className="rounded-lg border border-nf-muted/15 p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 font-medium text-[#101C35]">
-                            <span className="rounded bg-[#7C6CF2]/12 px-2 py-0.5 text-[11px] font-medium text-[#7C6CF2]">
+                          <span className="inline-flex items-center gap-2 font-medium text-nf-ink">
+                            <span className="rounded bg-nf-teal/12 px-2 py-0.5 text-[11px] font-medium text-nf-teal">
                               {item.interaction_type}
                             </span>
                             {item.summary}
                           </span>
-                          <span className="shrink-0 text-[11px] text-[#8B91A8]">
+                          <span className="shrink-0 text-[11px] text-nf-muted">
                             {formatActivityTimestamp(item.occurred_at)}
                           </span>
                         </div>
                         {item.notes && (
-                          <p className="mt-1.5 text-[#8B91A8]">{item.notes}</p>
+                          <p className="mt-1.5 text-nf-muted">{item.notes}</p>
                         )}
                       </li>
                     ))}

@@ -840,10 +840,11 @@ export async function fetchCopilotSuggestions(
 export async function sendCopilotMessage(input: {
   message: string;
   conversation_id?: string | null;
-}): Promise<CopilotChatResponse> {
+}, signal?: AbortSignal): Promise<CopilotChatResponse> {
   const res = await requestJson<ApiItemResponse<CopilotChatResponse>>(
     '/api/copilot/chat',
     {
+      signal,
       method: 'POST',
       body: JSON.stringify({
         message: input.message,
@@ -1350,6 +1351,14 @@ export async function fetchTeamActivityLogs(
 // ============================================================================
 // Authentication & Workspace RBAC Endpoints (Option A: Supabase Auth)
 // ============================================================================
+
+export function acceptAuthInvitation(token: string): Promise<AuthMeResponse> {
+  return requestJson<AuthMeResponse>(
+    '/api/auth/accept-invite',
+    { method: 'POST', body: JSON.stringify({ token }) },
+    'Unable to accept your workspace invitation'
+  );
+}
 
 export async function fetchAuthMe(
   signal?: AbortSignal

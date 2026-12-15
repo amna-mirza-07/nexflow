@@ -1,570 +1,434 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Activity,
-  BarChart3,
   Bell,
-  CheckSquare,
+  Building2,
+  Check,
   ChevronDown,
+  ChevronRight,
   FileText,
-  FolderKanban,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
-  PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Shield,
-  Sparkles,
-  TrendingUp,
   User,
-  UserCog,
-  Users,
-  Wallet,
-  Workflow,
   X,
+  Zap,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import type { AttentionAlertItem } from '../types/api';
+import { Brand } from '../components/Brand';
+import { Dialog } from '../components/Dialog';
+import { HealthRing } from '../modules/dashboard/HealthRing';
+import { useDashboardOverview } from '../hooks/useDashboardOverview';
+import type { AttentionAlertItem, PulseHealthScore } from '../types/api';
+import { WorkspaceSearch } from './WorkspaceSearch';
+import {
+  destinations,
+  groups,
+  useAccount,
+  type Account,
+  type Section,
+  type Navigate,
+} from './workspace';
 
-export type ActiveNavSection =
-  | 'dashboard'
-  | 'customers'
-  | 'sales'
-  | 'projects'
-  | 'tasks'
-  | 'finance'
-  | 'analytics'
-  | 'pulse'
-  | 'copilot'
-  | 'automation'
-  | 'team';
+export type ActiveNavSection = Section;
 
-interface NavItem {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  enabled: boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, enabled: true },
-  { id: 'customers', label: 'Customers', icon: Users, enabled: true },
-  { id: 'sales', label: 'Sales Pipeline', icon: TrendingUp, enabled: true },
-  { id: 'projects', label: 'Projects', icon: FolderKanban, enabled: true },
-  { id: 'tasks', label: 'Tasks', icon: CheckSquare, enabled: true },
-  { id: 'finance', label: 'Financial Management', icon: Wallet, enabled: true },
-  { id: 'analytics', label: 'Business Analytics', icon: BarChart3, enabled: true },
-  { id: 'pulse', label: 'Business Pulse', icon: Activity, enabled: true },
-  { id: 'copilot', label: 'AI Business Copilot', icon: Sparkles, enabled: true },
-  { id: 'automation', label: 'Workflow Automation', icon: Workflow, enabled: true },
-  { id: 'team', label: 'Team Management', icon: UserCog, enabled: true },
-  { id: 'documents', label: 'Documents', icon: FileText, enabled: false },
-];
-
-const PAGE_META: Record<ActiveNavSection, { title: string; subtitle: string }> = {
-  dashboard: {
-    title: 'Dashboard',
-    subtitle: 'Operations & financial overview',
-  },
-  customers: {
-    title: 'Customers & CRM',
-    subtitle: 'Customers, leads, interactions, and follow-ups',
-  },
-  sales: {
-    title: 'Sales Pipeline',
-    subtitle: 'Kanban stages, deal tracking, and conversion analytics',
-  },
-  projects: {
-    title: 'Projects',
-    subtitle: 'Client deliverables, timelines, budgets, and progress',
-  },
-  tasks: {
-    title: 'Tasks',
-    subtitle: 'Action items, Kanban workflow, priorities, and due dates',
-  },
-  finance: {
-    title: 'Financial Management',
-    subtitle: 'Invoices, customer payments, business expenses, and cash trends',
-  },
-  analytics: {
-    title: 'Business Analytics',
-    subtitle: 'Cross-module performance trends, comparisons, and grounded insights',
-  },
-  pulse: {
-    title: 'Business Pulse',
-    subtitle: 'Operational health score, early-warning risk detection, and recommended actions',
-  },
-  copilot: {
-    title: 'AI Business Copilot',
-    subtitle: 'Read-only, evidence-backed answers grounded in your live NexFlow data',
-  },
-  automation: {
-    title: 'Workflow Automation',
-    subtitle: 'Visual trigger-condition-action workflows, templates, and execution logs',
-  },
-  team: {
-    title: 'Team Management',
-    subtitle: 'Workspace members, invitations, departments, role permissions, and audit logs',
-  },
-};
-
-interface DashboardLayoutProps {
+interface LayoutProps {
   children: ReactNode;
-  activeNav: ActiveNavSection;
-  onNavigate: (section: ActiveNavSection) => void;
-  attentionAlerts?: AttentionAlertItem[];
+  activeNav: Section;
+  onNavigate: Navigate;
 }
 
-export function DashboardLayout({
+export function DashboardLayout(props: LayoutProps) {
+  const account = useAccount();
+  return <WorkspaceShell {...props} account={account} />;
+}
+
+type Panel = 'menu' | 'notifications' | 'workspace' | 'profile' | 'search' | 'shortcuts';
+
+export function WorkspaceShell({
   children,
   activeNav,
   onNavigate,
-  attentionAlerts = [],
-}: DashboardLayoutProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const {
-    user,
-    authMe,
-    activeWorkspaceId,
-    workspaceSyncStatus,
-    setActiveWorkspaceId,
-    signOut,
-    canViewModule,
-  } = useAuth();
-
+  account,
+  health,
+  alerts,
+  alertStatus,
+}: LayoutProps & {
+  account: Account;
+  health?: PulseHealthScore | null;
+  alerts?: AttentionAlertItem[];
+  alertStatus?: string;
+}) {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('nf.nav.compact') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { auth, workspace, name, role, canView, preview } = account;
+  const isHome = activeNav === 'dashboard';
+  const userLabel = name || auth?.user?.email || 'Account';
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+  const extra = useDashboardOverview(!preview && !isHome && panel === 'notifications' && canView('dashboard'));
+  const notices = alerts ?? extra.data?.attention_alerts ?? [];
+  const state = isHome
+    ? alertStatus
+    : !canView('dashboard')
+      ? 'Dashboard access required.'
+      : extra.isLoading
+        ? 'Loading notifications…'
+        : extra.error ||
+          (!extra.data?.data_status.database_connected ? 'Notifications unavailable.' : '');
+  const close = () => setPanel(null);
+  const go: Navigate = (id) => {
+    close();
+    onNavigate(id);
+  };
+  function toggleSidebar() {
+    try {
+      localStorage.setItem('nf.nav.compact', collapsed ? '0' : '1');
+    } catch {
+      /* Session-only */
+    }
+    setCollapsed(!collapsed);
+  }
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsNotificationsOpen(false);
-        setIsProfileOpen(false);
-        setIsMobileOpen(false);
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'k' &&
+        !document.querySelector('dialog[open],[aria-modal=true]')
+      ) {
+        e.preventDefault();
+        setPanel('search');
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
   }, []);
 
-  const pageMeta = PAGE_META[activeNav];
-  const displayName =
-    authMe?.full_name ||
-    (typeof user?.user_metadata?.full_name === 'string' &&
-      user.user_metadata.full_name) ||
-    user?.email ||
-    'Workspace';
-  const visibleNavItems = NAV_ITEMS.filter((item) => {
-    if (!item.enabled) return true;
-    const rbacKey = item.id === 'customers' ? 'crm' : item.id;
-    return canViewModule(rbacKey);
-  });
-
-  const handleSignOut = async () => {
-    setIsSigningOut(true);
+  async function signOut() {
+    if (!auth) return;
+    setBusy(true);
+    setError('');
     try {
-      await signOut();
-      setIsProfileOpen(false);
+      await auth.signOut();
+      close();
       window.location.hash = '#login';
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign out failed. Please try again.');
     } finally {
-      setIsSigningOut(false);
+      setBusy(false);
     }
-  };
+  }
 
-  const handleSelectNav = (id: string) => {
-    if (
-      id === 'dashboard' ||
-      id === 'customers' ||
-      id === 'sales' ||
-      id === 'projects' ||
-      id === 'tasks' ||
-      id === 'finance' ||
-      id === 'analytics' ||
-      id === 'pulse' ||
-      id === 'copilot' ||
-      id === 'automation' ||
-      id === 'team'
-    ) {
-      onNavigate(id);
-      setIsMobileOpen(false);
-    }
-  };
-
-  const renderNavContent = (collapsed: boolean) => (
-    <div className="flex h-full flex-col bg-[#101C35] text-white">
-      {/* Brand Header */}
-      <div
-        className={`flex items-center border-b border-white/10 px-4 py-4 ${
-          collapsed ? 'justify-center' : 'justify-between'
-        }`}
-      >
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-sm font-bold text-white shadow-xs">
-            N
-          </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-base font-semibold tracking-tight text-white">
-                  NexFlow
-                </span>
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22C7D6]" />
-              </div>
-              <p className="truncate text-[11px] text-[#8B91A8]">
-                One Platform. Every Business Flow.
-              </p>
-            </div>
-          )}
-        </div>
-
+  function sidebar(mobile = false) {
+    const compact = collapsed && !mobile;
+    return (
+      <div className={'nf-menu' + (compact ? ' compact' : '')}>
         <button
-          type="button"
-          onClick={() => setIsMobileOpen(false)}
-          aria-label="Close navigation menu"
-          className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-white/10 hover:text-white lg:hidden"
+          className="nf-logo-button"
+          onClick={mobile ? close : toggleSidebar}
+          aria-label={mobile ? 'Close navigation' : compact ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          <X className="h-5 w-5" />
+          {compact ? (
+            <PanelLeftOpen />
+          ) : (
+            <>
+              <Brand />
+              {mobile ? <X /> : <ChevronDown />}
+            </>
+          )}
         </button>
-      </div>
-
-      {/* Navigation Links */}
-      <nav
-        aria-label="Primary Navigation"
-        className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
-      >
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.id === activeNav;
-
-          if (item.enabled) {
+        <button
+          className="nf-tenant"
+          onClick={() => setPanel('workspace')}
+          title={workspace}
+          aria-label="Workspace settings"
+        >
+          <Building2 />
+          {!compact && (
+            <>
+              <span>
+                {workspace}
+                <small>{preview ? 'Sample workspace' : 'Workspace'}</small>
+              </span>
+              <ChevronDown />
+            </>
+          )}
+        </button>
+        <nav aria-label="Primary navigation">
+          {groups.map(([heading, items]) => {
+            const visible = items.filter(canView);
+            if (!visible.length && heading !== 'Team & Assets') return null;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectNav(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                title={collapsed ? item.label : undefined}
-                className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-                  collapsed ? 'justify-center' : 'justify-between'
-                } ${
-                  isActive
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+              <div className="nf-group" key={heading}>
+                {!compact && <div className="nf-group-title">{heading}</div>}
+                {visible.map((id) => {
+                  const [label, Icon] = destinations[id];
+                  return (
+                    <button
+                      key={id}
+                      aria-current={id === activeNav ? 'page' : undefined}
+                      title={label}
+                      aria-label={label}
+                      onClick={() => go(id)}
+                    >
+                      <Icon />
+                      {!compact && label}
+                    </button>
+                  );
+                })}
+                {heading === 'Team & Assets' && (
+                  <button disabled title="Documents coming soon" aria-label="Documents coming soon">
+                    <FileText />
+                    {!compact && (
+                      <>
+                        Documents<small>Soon</small>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        {canView('pulse') && (
+          <button
+            className="nf-foot"
+            onClick={() => go('pulse')}
+            aria-label="View workspace health"
+          >
+            <HealthRing health={health} mini />
+            {!compact && (
+              <>
+                <span>
+                  Workspace Health
+                  <small>
+                    {health?.score != null
+                      ? health.band
+                      : isHome
+                        ? 'Score unavailable'
+                        : 'Open Business Pulse'}
+                  </small>
                 </span>
+                <ChevronDown />
+              </>
+            )}
+          </button>
+        )}
+      </div>
+    );
+  }
+  const shortcuts: Section[] = ['copilot', 'pulse', 'automation', 'analytics'];
+  const syncIssue =
+    auth?.workspaceSyncStatus === 'backend_pending'
+      ? 'Workspace sync pending'
+      : auth?.workspaceSyncStatus === 'error'
+        ? 'Workspace sync failed'
+        : '';
+  return (
+    <div className={'nf-shell' + (collapsed ? ' nf-collapsed' : '') + (isHome ? ' nf-home' : '')}>
+      <a
+        className="nf-skip"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('content')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <aside className="nf-sidebar">{sidebar()}</aside>
+      <header className="nf-top">
+        <button
+          className="nf-icon nav-trigger"
+          aria-label="Open navigation"
+          onClick={() => setPanel('menu')}
+        >
+          <Menu />
+        </button>
+        <button
+          className="nf-workspace"
+          onClick={() => setPanel('workspace')}
+          aria-label="Select workspace"
+        >
+          <span>Workspace</span>
+          <strong>{workspace}</strong>
+          <ChevronDown />
+        </button>
+        <button
+          className="nf-search"
+          onClick={() => setPanel('search')}
+          aria-label="Search workspace"
+          aria-keyshortcuts="Control+k Meta+k"
+        >
+          <Search />
+          <span>Search customers, projects, invoices, tasks…</span>
+          <kbd>⌘</kbd>
+          <kbd>K</kbd>
+        </button>
+        <div className="nf-tools">
+          {shortcuts.some(canView) && (
+            <button
+              className="nf-icon"
+              aria-label="Shortcuts"
+              onClick={() => setPanel('shortcuts')}
+            >
+              <Zap />
+            </button>
+          )}
+          {canView('dashboard') && (
+            <button
+              className="nf-icon"
+              aria-label="Notifications"
+              onClick={() => setPanel('notifications')}
+            >
+              <Bell />
+              {!state && notices.length > 0 && <i />}
+            </button>
+          )}
+          <button
+            className="nf-profile"
+            onClick={() => setPanel('profile')}
+            aria-label="Profile and account"
+          >
+            <b>{initials || <User />}</b>
+            <span>
+              {userLabel}
+              <small>{syncIssue || role}</small>
+            </span>
+            <ChevronDown />
+          </button>
+        </div>
+      </header>
+      <main id="content" tabIndex={-1} className={isHome ? 'nf-main' : 'nf-module'}>
+        {children}
+      </main>
+      {panel === 'menu' && (
+        <Dialog title="Navigation" onClose={close} variant="nav-dialog" heading={false}>
+          {sidebar(true)}
+        </Dialog>
+      )}
+      {panel === 'search' && (
+        <Dialog title="Search workspace" onClose={close}>
+          <WorkspaceSearch account={account} navigate={go} close={close} />
+        </Dialog>
+      )}
+      {panel === 'notifications' && (
+        <Dialog title="Notifications" onClose={close}>
+          {state ? (
+            <p className="nf-note">{state}</p>
+          ) : !notices.length ? (
+            <p>No priority alerts.</p>
+          ) : (
+            notices.map((item) => (
+              <article className="nf-alert-row" key={item.id}>
+                <strong>{item.title}</strong>
+                <p>{item.description}</p>
+              </article>
+            ))
+          )}
+          {canView('pulse') && (
+            <button className="nf-option" onClick={() => go('pulse')}>
+              Open Business Pulse
+              <ChevronRight />
+            </button>
+          )}
+        </Dialog>
+      )}
+      {panel === 'shortcuts' && (
+        <Dialog title="Shortcuts" onClose={close}>
+          {shortcuts.filter(canView).map((id) => {
+            const [label, Icon] = destinations[id];
+            return (
+              <button key={id} className="nf-option" onClick={() => go(id)}>
+                <Icon />
+                {label}
+                <ChevronRight />
               </button>
             );
-          }
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              disabled
-              aria-disabled="true"
-              title={`${item.label} — Coming soon`}
-              className={`flex w-full cursor-not-allowed items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-[#8B91A8]/80 transition-colors hover:bg-white/5 ${
-                collapsed ? 'justify-center' : 'justify-between'
-              }`}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    item.id === 'copilot' ? 'text-[#7C6CF2]/80' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </span>
-              {!collapsed && (
-                <span className="ml-2 shrink-0 rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-medium text-[#8B91A8]">
-                  Soon
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Collapse Toggle Footer (Desktop) */}
-      <div className="hidden border-t border-white/10 p-3 lg:block">
-        <button
-          type="button"
-          onClick={() => setIsCollapsed((prev) => !prev)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#8B91A8] transition-colors hover:bg-white/10 hover:text-white ${
-            collapsed ? 'justify-center' : 'justify-between'
-          }`}
-        >
-          {!collapsed && <span>Collapse sidebar</span>}
-          {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" />
-          ) : (
-            <PanelLeftClose className="h-4 w-4" />
-          )}
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="min-h-screen bg-[#F5F7FB] text-[#101C35]">
-      {/* Mobile Backdrop */}
-      {isMobileOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-[#101C35]/50 backdrop-blur-[1px] lg:hidden"
-          onClick={() => setIsMobileOpen(false)}
-          aria-hidden="true"
-        />
+          })}
+        </Dialog>
       )}
-
-      {/* Mobile Drawer */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-200 lg:hidden ${
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        {renderNavContent(false)}
-      </aside>
-
-      {/* Desktop Fixed Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden transition-all duration-200 lg:block ${
-          isCollapsed ? 'w-20' : 'w-68'
-        }`}
-      >
-        {renderNavContent(isCollapsed)}
-      </aside>
-
-      {/* Main Content Area */}
-      <div
-        className={`flex min-h-screen flex-col transition-all duration-200 ${
-          isCollapsed ? 'lg:pl-20' : 'lg:pl-68'
-        }`}
-      >
-        {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-20 border-b border-[#8B91A8]/20 bg-white/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="rounded-lg border border-[#8B91A8]/25 p-2 text-[#101C35] hover:bg-[#F5F7FB] lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
+      {(panel === 'workspace' || panel === 'profile') && (
+        <Dialog title={panel === 'profile' ? userLabel : 'Workspace'} onClose={close}>
+          {auth?.user && (
+            <p className="nf-note">
+              {auth.user.email} · {role}
+            </p>
+          )}
+          {preview && <p className="nf-note">Design preview · Sample workspace only</p>}
+          {auth?.authMe?.workspaces.length ? (
+            auth.authMe.workspaces.map((ws) => {
+              const selected = ws.id === (auth.activeWorkspaceId ?? auth.authMe?.workspace_id);
+              return (
+                <button
+                  className="nf-option"
+                  key={ws.id}
+                  aria-pressed={selected}
+                  disabled={selected}
+                  onClick={() => {
+                    auth.setActiveWorkspaceId(ws.id);
+                    close();
+                  }}
+                >
+                  <Building2 />
+                  {ws.name} · {ws.role}
+                  {selected && <Check />}
+                </button>
+              );
+            })
+          ) : (
+            <p className="nf-option">
+              <Building2 />
+              {workspace}
+            </p>
+          )}
+          {canView('team') && (
+            <button className="nf-option" onClick={() => go('team')}>
+              Team management
+              <ChevronRight />
+            </button>
+          )}
+          {syncIssue && (
+            <p role="alert">
+              {syncIssue}. {auth?.workspaceSyncError}
+            </p>
+          )}
+          {auth && !auth.isAuthConfigured && (
+            <p className="nf-note">Supabase sign-in isn’t configured.</p>
+          )}
+          {auth &&
+            (auth.user ? (
+              <button className="nf-option" disabled={busy} onClick={signOut}>
+                <LogOut />
+                {busy ? 'Signing out…' : 'Sign out'}
               </button>
-              <div>
-                <h1 className="text-base font-semibold text-[#101C35] sm:text-lg">
-                  {pageMeta.title}
-                </h1>
-                <p className="hidden text-xs text-[#8B91A8] sm:block">
-                  {pageMeta.subtitle}
-                </p>
-              </div>
-            </div>
-
-            {/* Global Search */}
-            <div className="hidden max-w-sm flex-1 md:block">
-              <div className="flex items-center gap-2 rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB] px-3 py-1.5 text-xs text-[#8B91A8]">
-                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <input
-                  type="search"
-                  readOnly
-                  disabled
-                  placeholder="Search workspace..."
-                  aria-label="Global workspace search"
-                  className="w-full cursor-not-allowed bg-transparent text-xs text-[#101C35] placeholder:text-[#8B91A8] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Right Controls */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Notifications Popover */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsNotificationsOpen((prev) => !prev);
-                    setIsProfileOpen(false);
-                  }}
-                  aria-label="Notifications"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#8B91A8]/25 bg-white text-[#101C35] transition-colors hover:bg-[#F5F7FB]"
-                >
-                  <Bell className="h-4 w-4" />
-                  {attentionAlerts.length > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 text-[10px] font-semibold text-white">
-                      {attentionAlerts.length}
-                    </span>
-                  )}
-                </button>
-
-                {isNotificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-lg">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#101C35]">
-                        Notifications
-                      </span>
-                      <span className="text-[11px] text-[#8B91A8]">
-                        {attentionAlerts.length} active
-                      </span>
-                    </div>
-                    {attentionAlerts.length === 0 ? (
-                      <p className="mt-3 text-xs leading-relaxed text-[#8B91A8]">
-                        You are all caught up. Priority alerts and follow-ups
-                        will appear here.
-                      </p>
-                    ) : (
-                      <ul className="mt-3 max-h-60 space-y-2 overflow-y-auto">
-                        {attentionAlerts.slice(0, 5).map((alert) => (
-                          <li
-                            key={alert.id}
-                            className="rounded-lg bg-[#F5F7FB] p-2.5 text-xs"
-                          >
-                            <p className="font-medium text-[#101C35]">
-                              {alert.title}
-                            </p>
-                            <p className="mt-0.5 text-[#8B91A8]">
-                              {alert.description}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Workspace Profile Menu */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsProfileOpen((prev) => !prev);
-                    setIsNotificationsOpen(false);
-                  }}
-                  aria-label="Workspace menu"
-                  className="flex items-center gap-2 rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[#F5F7FB]"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#101C35] text-white">
-                    <User className="h-3.5 w-3.5" aria-hidden="true" />
-                  </div>
-                  <span className="hidden max-w-36 truncate text-xs font-medium text-[#101C35] sm:inline">
-                    {displayName}
-                  </span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#8B91A8]" />
-                </button>
-
-                {isProfileOpen && (
-                  <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-lg">
-                    {user ? (
-                      <div className="space-y-3">
-                        <div className="border-b border-[#8B91A8]/15 pb-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-xs font-semibold text-[#101C35]">
-                              {displayName}
-                            </p>
-                            {authMe?.role && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB]">
-                                <Shield className="h-3 w-3" aria-hidden="true" />
-                                {authMe.role}
-                              </span>
-                            )}
-                          </div>
-                          {user.email && (
-                            <p className="mt-0.5 truncate text-[11px] text-[#8B91A8]">
-                              {user.email}
-                            </p>
-                          )}
-                          <p className="mt-1 text-[11px] text-[#8B91A8]">
-                            Workspace:{' '}
-                            <span className="font-medium text-[#101C35]">
-                              {authMe?.workspace_name || 'NexFlow Workspace'}
-                            </span>
-                          </p>
-                          {workspaceSyncStatus === 'backend_pending' && (
-                            <p className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
-                              Backend RBAC sync pending (<code className="font-mono">/api/auth/me</code>)
-                            </p>
-                          )}
-                        </div>
-
-                        {authMe && authMe.workspaces.length > 1 && (
-                          <div>
-                            <label
-                              htmlFor="workspace-switcher"
-                              className="mb-1 block text-[11px] font-medium text-[#8B91A8]"
-                            >
-                              Switch workspace
-                            </label>
-                            <select
-                              id="workspace-switcher"
-                              value={activeWorkspaceId ?? authMe.workspace_id}
-                              onChange={(e) => setActiveWorkspaceId(e.target.value)}
-                              className="w-full rounded-lg border border-[#8B91A8]/30 bg-[#F5F7FB] px-2.5 py-1.5 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
-                            >
-                              {authMe.workspaces.map((ws) => (
-                                <option key={ws.id} value={ws.id}>
-                                  {ws.name} ({ws.role})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => void handleSignOut()}
-                          disabled={isSigningOut}
-                          className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
-                        >
-                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                          {isSigningOut ? 'Signing out...' : 'Sign Out'}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div>
-                          <p className="text-xs font-semibold text-[#101C35]">
-                            NexFlow Workspace
-                          </p>
-                          <p className="mt-1 text-xs text-[#8B91A8]">
-                            Startup Operations &amp; Intelligence
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsProfileOpen(false);
-                            window.location.hash = '#login';
-                          }}
-                          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
-                        >
-                          <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                          Sign In / Account
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
-        </main>
-      </div>
+            ) : (
+              <button
+                className="nf-option"
+                onClick={() => {
+                  close();
+                  location.hash = '#login';
+                }}
+              >
+                <LogIn />
+                Sign in / Account
+              </button>
+            ))}
+          {error && <p role="alert">{error}</p>}
+        </Dialog>
+      )}
     </div>
   );
 }

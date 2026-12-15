@@ -126,21 +126,21 @@ export function ProjectFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#8B91A8]/15 pb-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-nf-muted/15 pb-4">
           <div>
             <h2
               id="project-modal-title"
-              className="text-base font-semibold text-[#101C35]"
+              className="text-base font-semibold text-nf-ink"
             >
               {initialProject ? 'Edit Project' : 'Create Project'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#8B91A8]">
+            <p className="mt-0.5 text-xs text-nf-muted">
               {initialProject
                 ? 'Update project timeline, status, budget, and notes'
                 : 'Launch a new client project and link it to CRM records'}
@@ -150,7 +150,7 @@ export function ProjectFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -168,7 +168,7 @@ export function ProjectFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Project Name <span className="text-rose-500">*</span>
               </label>
               <input
@@ -177,19 +177,19 @@ export function ProjectFormModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Website Redesign & Onboarding"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Associated Customer <span className="text-rose-500">*</span>
               </label>
               <select
                 required
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">Select customer...</option>
                 {customers.map((customer) => (
@@ -202,13 +202,13 @@ export function ProjectFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Won Sales Opportunity (Optional)
               </label>
               <select
                 value={opportunityId}
                 onChange={(e) => handleOpportunityChange(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">No linked opportunity</option>
                 {wonLeads.map((lead) => (
@@ -220,31 +220,31 @@ export function ProjectFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Start Date
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Deadline
               </label>
               <input
                 type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Budget (USD)
               </label>
               <input
@@ -254,19 +254,19 @@ export function ProjectFormModal({
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 placeholder="Optional"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   {PROJECT_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -277,13 +277,13 @@ export function ProjectFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#101C35]">
+                <label className="block text-xs font-medium text-nf-ink">
                   Priority
                 </label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as ProjectPriority)}
-                  className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-2.5 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-2.5 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   {PROJECT_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
@@ -295,11 +295,11 @@ export function ProjectFormModal({
             </div>
 
             <div className="sm:col-span-2">
-              <div className="flex items-center justify-between text-xs font-medium text-[#101C35]">
+              <div className="flex items-center justify-between text-xs font-medium text-nf-ink">
                 <label htmlFor="project-progress-input">
                   Progress ({progressPercentage}%)
                 </label>
-                <span className="text-[11px] font-normal text-[#8B91A8]">
+                <span className="text-[11px] font-normal text-nf-muted">
                   {initialProject?.task_summary?.progress_source === 'tasks'
                     ? `Auto-calculated from ${initialProject.task_summary.completed_tasks}/${initialProject.task_summary.total_tasks} tasks`
                     : 'Manual progress until tasks are added'}
@@ -315,12 +315,12 @@ export function ProjectFormModal({
                 }
                 value={progressPercentage}
                 onChange={(e) => setProgressPercentage(Number(e.target.value))}
-                className="mt-2 w-full accent-[#2563EB] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-2 w-full accent-nf-action disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Description
               </label>
               <textarea
@@ -328,12 +328,12 @@ export function ProjectFormModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Goals, deliverables, and key scope..."
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Project Notes
               </label>
               <textarea
@@ -341,24 +341,24 @@ export function ProjectFormModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Internal context, risks, or kickoff notes..."
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#8B91A8]/15 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-nf-muted/15 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-lg border border-[#8B91A8]/30 bg-white px-4 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+              className="rounded-lg border border-nf-muted/30 bg-white px-4 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active disabled:opacity-60"
             >
               {isSaving
                 ? 'Saving...'

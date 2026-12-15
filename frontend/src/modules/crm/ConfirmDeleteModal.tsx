@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface ConfirmDeleteModalProps {
@@ -6,6 +7,7 @@ interface ConfirmDeleteModalProps {
   description: string;
   confirmLabel?: string;
   isDeleting?: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -16,21 +18,38 @@ export function ConfirmDeleteModal({
   description,
   confirmLabel = 'Delete',
   isDeleting = false,
+  error,
   onConfirm,
   onCancel,
 }: ConfirmDeleteModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!isOpen || !dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('[data-cancel]')?.focus();
+    return () => dialog.close();
+  }, [isOpen]);
   if (!isOpen) {
     return null;
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
-      role="dialog"
+    <dialog
+      ref={ref}
+      className="nf-confirm-delete w-full max-w-md rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl"
       aria-modal="true"
-      aria-labelledby="confirm-delete-title"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!isDeleting) onCancel();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
+      <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
@@ -38,8 +57,8 @@ export function ConfirmDeleteModal({
             </div>
             <div>
               <h3
-                id="confirm-delete-title"
-                className="text-base font-semibold text-[#101C35]"
+                id={titleId}
+                className="text-base font-semibold text-nf-ink"
               >
                 {title}
               </h3>
@@ -48,23 +67,26 @@ export function ConfirmDeleteModal({
           <button
             type="button"
             onClick={onCancel}
+            disabled={isDeleting}
             aria-label="Close confirmation dialog"
-            className="rounded-lg p-1 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-[#8B91A8]">
+        <p id={descriptionId} className="mt-3 text-sm leading-relaxed text-nf-muted">
           {description}
         </p>
 
-        <div className="mt-6 flex items-center justify-end gap-2.5">
+        {error && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
+            data-cancel
             disabled={isDeleting}
-            className="rounded-lg border border-[#8B91A8]/30 bg-white px-4 py-2 text-xs font-medium text-[#101C35] transition-colors hover:bg-[#F5F7FB]"
+            className="rounded-lg border border-nf-muted/30 bg-white px-4 py-2 text-xs font-medium text-nf-ink transition-colors hover:bg-nf-canvas"
           >
             Cancel
           </button>
@@ -78,6 +100,6 @@ export function ConfirmDeleteModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

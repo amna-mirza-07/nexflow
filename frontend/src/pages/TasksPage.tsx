@@ -1,3 +1,4 @@
+import { useRecordLink } from '../hooks/useRecordLink';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -100,6 +101,7 @@ export function TasksPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
+  useRecordLink('tasks', setViewingTaskId);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -206,7 +208,7 @@ export function TasksPage({
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || isDeleting) return;
     setIsDeleting(true);
     setActionError(null);
     try {
@@ -234,14 +236,10 @@ export function TasksPage({
     <DashboardLayout activeNav="tasks" onNavigate={onNavigate}>
       <div className="space-y-6">
         {/* Header Bar */}
-        <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xs md:flex-row md:items-center">
+        <section className="flex flex-col justify-between gap-4 nf-section-head md:flex-row md:items-center">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#101C35]">
-              Task Management
-            </h2>
-            <p className="mt-1 text-sm text-[#8B91A8]">
-              Organize daily work, manage priorities, and keep project progress up to date automatically.
-            </p>
+            <h1 className="nf-module-title">Tasks</h1>
+            <p className="mt-1 text-sm text-nf-muted">Assignments and deadlines</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -249,15 +247,15 @@ export function TasksPage({
             <div
               role="group"
               aria-label="Task view mode"
-              className="inline-flex rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB] p-0.5"
+              className="inline-flex rounded-lg border border-nf-muted/25 bg-nf-canvas p-0.5"
             >
               <button
                 type="button"
                 onClick={() => setViewMode('board')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'board'
-                    ? 'bg-white text-[#101C35] shadow-xs'
-                    : 'text-[#8B91A8] hover:text-[#101C35]'
+                    ? 'bg-white text-nf-ink'
+                    : 'text-nf-muted hover:text-nf-ink'
                 }`}
               >
                 <Kanban className="h-3.5 w-3.5" />
@@ -268,8 +266,8 @@ export function TasksPage({
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-white text-[#101C35] shadow-xs'
-                    : 'text-[#8B91A8] hover:text-[#101C35]'
+                    ? 'bg-white text-nf-ink'
+                    : 'text-nf-muted hover:text-nf-ink'
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
@@ -281,7 +279,7 @@ export function TasksPage({
               type="button"
               onClick={() => loadAll()}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#8B91A8]/30 bg-white px-3.5 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-nf-muted/30 bg-white px-3.5 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -295,7 +293,7 @@ export function TasksPage({
                 setEditingTask(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-nf-active"
             >
               <Plus className="h-4 w-4" />
               Create Task
@@ -309,6 +307,7 @@ export function TasksPage({
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           <KpiCard
+            unavailable={!!error}
             title="Total Tasks"
             formattedValue={formatInteger(overview?.total_tasks)}
             hasValue={overview !== null}
@@ -319,47 +318,46 @@ export function TasksPage({
                 : 'All workspace tasks'
             }
             icon={CheckSquare}
-            accent="navy"
             isLoading={isLoading}
             emptyLabel="No tasks yet"
           />
           <KpiCard
+            unavailable={!!error}
             title="Pending Tasks"
             formattedValue={formatInteger(overview?.pending_tasks)}
             hasValue={overview !== null}
             description={`${formatInteger(overview?.todo_tasks)} Todo • ${formatInteger(overview?.in_review_tasks)} In Review`}
             icon={Clock}
-            accent="cyan"
             isLoading={isLoading}
             emptyLabel="None pending"
           />
           <KpiCard
+            unavailable={!!error}
             title="In Progress"
             formattedValue={formatInteger(overview?.in_progress_tasks)}
             hasValue={overview !== null}
             description="Tasks currently being worked on"
             icon={FolderKanban}
-            accent="blue"
             isLoading={isLoading}
             emptyLabel="None active"
           />
           <KpiCard
+            unavailable={!!error}
             title="Completed"
             formattedValue={formatInteger(overview?.completed_tasks)}
             hasValue={overview !== null}
             description="Finished action items"
             icon={CheckCircle2}
-            accent="blue"
             isLoading={isLoading}
             emptyLabel="None completed"
           />
           <KpiCard
+            unavailable={!!error}
             title="Overdue Tasks"
             formattedValue={formatInteger(overview?.overdue_tasks)}
             hasValue={overview !== null}
             description="Past due date and still open"
             icon={AlertCircle}
-            accent="violet"
             isLoading={isLoading}
             emptyLabel="None overdue"
           />
@@ -369,7 +367,7 @@ export function TasksPage({
         {(error || actionError) && (
           <div
             role="alert"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
@@ -389,16 +387,16 @@ export function TasksPage({
         )}
 
         {/* Filter & Search Toolbar */}
-        <section className="rounded-xl border border-[#8B91A8]/20 bg-white p-4 shadow-xs">
+        <section className="rounded-lg border border-nf-muted/15 bg-white p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
             <div className="relative xl:col-span-2">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8B91A8]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-nf-muted" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tasks, projects, or customers..."
-                className="w-full rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB]/50 py-2 pr-3 pl-9 text-xs text-[#101C35] placeholder:text-[#8B91A8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-nf-muted/25 bg-nf-canvas/50 py-2 pr-3 pl-9 text-xs text-nf-ink placeholder:text-nf-muted focus:border-nf-action focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -406,7 +404,7 @@ export function TasksPage({
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
             >
               <option value="">All Statuses</option>
               {TASK_STATUSES.map((s) => (
@@ -420,7 +418,7 @@ export function TasksPage({
               aria-label="Filter by priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
             >
               <option value="">All Priorities</option>
               {TASK_PRIORITIES.map((p) => (
@@ -434,7 +432,7 @@ export function TasksPage({
               aria-label="Filter by project"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
-              className="rounded-lg border border-[#8B91A8]/25 bg-white px-3 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+              className="rounded-lg border border-nf-muted/25 bg-white px-3 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
             >
               <option value="">All Projects</option>
               {projects.map((p) => (
@@ -449,7 +447,7 @@ export function TasksPage({
                 aria-label="Filter by due date"
                 value={dueFilter}
                 onChange={(e) => setDueFilter(e.target.value)}
-                className="w-full rounded-lg border border-[#8B91A8]/25 bg-white px-2.5 py-2 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="w-full rounded-lg border border-nf-muted/25 bg-white px-2.5 py-2 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">Any Due Date</option>
                 <option value="overdue">Overdue</option>
@@ -460,14 +458,14 @@ export function TasksPage({
               </select>
 
               <div className="relative shrink-0">
-                <ArrowUpDown className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#8B91A8]" />
+                <ArrowUpDown className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-nf-muted" />
                 <select
                   aria-label="Sort tasks"
                   value={sortOption}
                   onChange={(e) =>
                     setSortOption(e.target.value as TaskSortOption)
                   }
-                  className="rounded-lg border border-[#8B91A8]/25 bg-white py-2 pr-2.5 pl-8 text-xs text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                  className="rounded-lg border border-nf-muted/25 bg-white py-2 pr-2.5 pl-8 text-xs text-nf-ink focus:border-nf-action focus:outline-none"
                 >
                   <option value="created_at:desc">Newest</option>
                   <option value="due_date:asc">Due Soonest</option>
@@ -481,7 +479,7 @@ export function TasksPage({
           </div>
 
           {hasActiveFilters && (
-            <div className="mt-3 flex items-center justify-between border-t border-[#8B91A8]/15 pt-3 text-xs text-[#8B91A8]">
+            <div className="mt-3 flex items-center justify-between border-t border-nf-muted/15 pt-3 text-xs text-nf-muted">
               <span>Showing {totalTasksCount} matching task(s)</span>
               <button
                 type="button"
@@ -492,7 +490,7 @@ export function TasksPage({
                   setProjectFilter('');
                   setDueFilter('');
                 }}
-                className="font-medium text-[#2563EB] hover:underline"
+                className="font-medium text-nf-action hover:underline"
               >
                 Clear filters
               </button>
@@ -501,15 +499,15 @@ export function TasksPage({
         </section>
 
         {/* Empty State or Active View */}
-        {!isLoading && tasks.length === 0 && !hasActiveFilters ? (
-          <section className="rounded-xl border border-dashed border-[#8B91A8]/30 bg-white px-6 py-14 text-center shadow-xs">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#2563EB]/10 text-[#2563EB]">
+        {error && tasks.length === 0 ? <p className="nf-unavailable">Tasks unavailable</p> : !isLoading && tasks.length === 0 && !hasActiveFilters ? (
+          <section className="rounded-lg border border-dashed border-nf-muted/30 bg-white px-6 py-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-nf-action/10 text-nf-action">
               <CheckSquare className="h-6 w-6" />
             </div>
-            <h3 className="mt-4 text-sm font-semibold text-[#101C35]">
+            <h3 className="mt-4 text-sm font-semibold text-nf-ink">
               No tasks created yet
             </h3>
-            <p className="mx-auto mt-1 max-w-md text-xs text-[#8B91A8]">
+            <p className="mx-auto mt-1 max-w-md text-xs text-nf-muted">
               Create your first task and optionally link it to a project. Completing linked tasks automatically updates that project&apos;s progress percentage.
             </p>
             <button
@@ -518,7 +516,7 @@ export function TasksPage({
                 setEditingTask(null);
                 setModalOpen(true);
               }}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white hover:bg-nf-active"
             >
               <Plus className="h-4 w-4" />
               Create Your First Task
@@ -534,22 +532,22 @@ export function TasksPage({
           />
         ) : (
           /* List View */
-          <section className="overflow-hidden rounded-xl border border-[#8B91A8]/20 bg-white shadow-xs">
+          <section className="overflow-hidden rounded-lg border border-nf-muted/15 bg-white">
             {isLoading ? (
               <div className="space-y-3 p-6">
                 {[1, 2, 3, 4].map((row) => (
                   <div
                     key={row}
-                    className="h-12 animate-pulse rounded-lg bg-[#F5F7FB]"
+                    className="h-12 animate-pulse rounded-lg bg-nf-canvas"
                   />
                 ))}
               </div>
             ) : tasks.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <p className="text-sm font-semibold text-[#101C35]">
+                <p className="text-sm font-semibold text-nf-ink">
                   No tasks match your current filters
                 </p>
-                <p className="mt-1 text-xs text-[#8B91A8]">
+                <p className="mt-1 text-xs text-nf-muted">
                   Try clearing your search or status filters.
                 </p>
               </div>
@@ -558,7 +556,7 @@ export function TasksPage({
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#8B91A8]/15 bg-[#F5F7FB]/80 text-[11px] font-semibold uppercase tracking-wide text-[#8B91A8]">
+                      <tr className="border-b border-nf-muted/15 bg-nf-canvas/80 text-[11px] font-semibold uppercase tracking-wide text-nf-muted">
                         <th className="px-4 py-3">Task</th>
                         <th className="px-4 py-3">Project</th>
                         <th className="px-4 py-3">Priority</th>
@@ -567,22 +565,22 @@ export function TasksPage({
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#8B91A8]/15">
+                    <tbody className="divide-y divide-nf-muted/15">
                       {tasks.map((task) => (
                         <tr
                           key={task.id}
-                          className="transition-colors hover:bg-[#F5F7FB]/60"
+                          className="transition-colors hover:bg-nf-canvas/60"
                         >
                           <td className="px-4 py-3">
                             <button
                               type="button"
                               onClick={() => setViewingTaskId(task.id)}
-                              className="text-left font-semibold text-[#101C35] hover:text-[#2563EB]"
+                              className="text-left font-semibold text-nf-ink hover:text-nf-action"
                             >
                               {task.title}
                             </button>
                             {task.customer_name && (
-                              <p className="mt-0.5 text-[11px] text-[#8B91A8]">
+                              <p className="mt-0.5 text-[11px] text-nf-muted">
                                 {task.customer_name}
                                 {task.company_name
                                   ? ` • ${task.company_name}`
@@ -591,20 +589,20 @@ export function TasksPage({
                             )}
                           </td>
 
-                          <td className="px-4 py-3 text-[#101C35]">
+                          <td className="px-4 py-3 text-nf-ink">
                             {task.project_name ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-medium">
-                                <FolderKanban className="h-3 w-3 text-[#2563EB]" />
+                              <span className="inline-flex items-center gap-1 rounded-md bg-nf-canvas px-2 py-0.5 text-[11px] font-medium">
+                                <FolderKanban className="h-3 w-3 text-nf-action" />
                                 {task.project_name}
                               </span>
                             ) : (
-                              <span className="text-[#8B91A8]">—</span>
+                              <span className="text-nf-muted">—</span>
                             )}
                           </td>
 
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TASK_PRIORITY_BADGE[task.priority]}`}
+                              className={`inline-block rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${TASK_PRIORITY_BADGE[task.priority]}`}
                             >
                               {task.priority}
                             </span>
@@ -621,7 +619,7 @@ export function TasksPage({
                                   e.target.value as TaskStatus
                                 )
                               }
-                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold focus:outline-none ${TASK_STATUS_BADGE[task.status]}`}
+                              className={`rounded-md border px-2.5 py-0.5 text-[11px] font-semibold focus:outline-none ${TASK_STATUS_BADGE[task.status]}`}
                             >
                               {TASK_STATUSES.map((s) => (
                                 <option key={s} value={s}>
@@ -637,7 +635,7 @@ export function TasksPage({
                                 className={`inline-flex items-center gap-1 font-medium ${
                                   task.is_overdue
                                     ? 'text-rose-600'
-                                    : 'text-[#101C35]'
+                                    : 'text-nf-ink'
                                 }`}
                               >
                                 {task.is_overdue && (
@@ -646,7 +644,7 @@ export function TasksPage({
                                 {formatShortDate(task.due_date)}
                               </span>
                             ) : (
-                              <span className="text-[#8B91A8]">—</span>
+                              <span className="text-nf-muted">—</span>
                             )}
                           </td>
 
@@ -656,7 +654,7 @@ export function TasksPage({
                                 type="button"
                                 onClick={() => setViewingTaskId(task.id)}
                                 aria-label={`View ${task.title}`}
-                                className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+                                className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
                               >
                                 <Eye className="h-4 w-4" />
                               </button>
@@ -667,15 +665,15 @@ export function TasksPage({
                                   setModalOpen(true);
                                 }}
                                 aria-label={`Edit ${task.title}`}
-                                className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#2563EB]"
+                                className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-action"
                               >
                                 <Pencil className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setDeleteTarget(task)}
+                                onClick={() => { setActionError(null); setDeleteTarget(task); }}
                                 aria-label={`Delete ${task.title}`}
-                                className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-rose-50 hover:text-rose-600"
+                                className="rounded-lg p-1.5 text-nf-muted hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -689,7 +687,7 @@ export function TasksPage({
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between border-t border-[#8B91A8]/15 px-4 py-3 text-xs text-[#8B91A8]">
+                  <div className="flex items-center justify-between border-t border-nf-muted/15 px-4 py-3 text-xs text-nf-muted">
                     <span>
                       Page {page} of {totalPages} ({totalTasksCount} total tasks)
                     </span>
@@ -698,7 +696,7 @@ export function TasksPage({
                         type="button"
                         disabled={page <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-40"
+                        className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-40"
                       >
                         Previous
                       </button>
@@ -708,7 +706,7 @@ export function TasksPage({
                         onClick={() =>
                           setPage((p) => Math.min(totalPages, p + 1))
                         }
-                        className="rounded-lg border border-[#8B91A8]/30 px-3 py-1 font-medium text-[#101C35] hover:bg-[#F5F7FB] disabled:opacity-40"
+                        className="rounded-lg border border-nf-muted/30 px-3 py-1 font-medium text-nf-ink hover:bg-nf-canvas disabled:opacity-40"
                       >
                         Next
                       </button>
@@ -742,7 +740,7 @@ export function TasksPage({
           setEditingTask(task);
           setModalOpen(true);
         }}
-        onDelete={(task) => setDeleteTarget(task)}
+        onDelete={(task) => { setActionError(null); setDeleteTarget(task); }}
         onDataChanged={() => loadAll()}
       />
 
@@ -756,8 +754,9 @@ export function TasksPage({
             : ''
         }
         isDeleting={isDeleting}
+        error={actionError}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setDeleteTarget(null); setActionError(null); }}
       />
     </DashboardLayout>
   );

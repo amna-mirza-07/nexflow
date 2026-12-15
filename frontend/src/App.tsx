@@ -1,19 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCopilot } from './hooks/useCopilot';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { DashboardLayout, type ActiveNavSection } from './layouts/DashboardLayout';
-import { AuthPage, type AuthViewMode } from './pages/AuthPage';
-import { BusinessAnalyticsPage } from './pages/BusinessAnalyticsPage';
-import { BusinessPulsePage } from './pages/BusinessPulsePage';
-import { CopilotPage } from './pages/CopilotPage';
-import { CrmPage } from './pages/CrmPage';
+import type { AuthViewMode } from './pages/AuthPage';
+import { Brand } from './components/Brand';
 import { DashboardPage } from './pages/DashboardPage';
-import { FinancePage } from './pages/FinancePage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { SalesPipelinePage } from './pages/SalesPipelinePage';
-import { TasksPage } from './pages/TasksPage';
-import { TeamManagementPage } from './pages/TeamManagementPage';
-import { WorkflowAutomationPage } from './pages/WorkflowAutomationPage';
+
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const BusinessAnalyticsPage = lazy(() =>
+  import('./pages/BusinessAnalyticsPage').then((m) => ({ default: m.BusinessAnalyticsPage }))
+);
+const BusinessPulsePage = lazy(() =>
+  import('./pages/BusinessPulsePage').then((m) => ({ default: m.BusinessPulsePage }))
+);
+const BusinessNexusPage = lazy(() =>
+  import('./pages/BusinessNexusPage').then((m) => ({ default: m.BusinessNexusPage }))
+);
+const CopilotPage = lazy(() =>
+  import('./pages/CopilotPage').then((m) => ({ default: m.CopilotPage }))
+);
+const CrmPage = lazy(() => import('./pages/CrmPage').then((m) => ({ default: m.CrmPage })));
+const FinancePage = lazy(() =>
+  import('./pages/FinancePage').then((m) => ({ default: m.FinancePage }))
+);
+const ProjectsPage = lazy(() =>
+  import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const SalesPipelinePage = lazy(() =>
+  import('./pages/SalesPipelinePage').then((m) => ({ default: m.SalesPipelinePage }))
+);
+const TasksPage = lazy(() => import('./pages/TasksPage').then((m) => ({ default: m.TasksPage })));
+const TeamManagementPage = lazy(() =>
+  import('./pages/TeamManagementPage').then((m) => ({ default: m.TeamManagementPage }))
+);
+const WorkflowAutomationPage = lazy(() =>
+  import('./pages/WorkflowAutomationPage').then((m) => ({ default: m.WorkflowAutomationPage }))
+);
 
 function getSectionFromHash(): ActiveNavSection {
   const baseHash = window.location.hash.split('?')[0];
@@ -23,6 +46,7 @@ function getSectionFromHash(): ActiveNavSection {
   if (baseHash === '#tasks') return 'tasks';
   if (baseHash === '#finance') return 'finance';
   if (baseHash === '#analytics') return 'analytics';
+  if (baseHash === '#nexus') return 'nexus';
   if (baseHash === '#pulse') return 'pulse';
   if (baseHash === '#copilot') return 'copilot';
   if (baseHash === '#automation') return 'automation';
@@ -54,19 +78,39 @@ function getInviteTokenFromUrl(): string {
 }
 
 export function App() {
+  const { user, activeWorkspaceId } = useAuth();
+  return (
+    <Suspense
+      fallback={
+        <div className="grid min-h-screen place-items-center" role="status">
+          Loading workspace…
+        </div>
+      }
+    >
+      <WorkspaceApp key={(user?.id ?? 'anonymous') + '/' + (activeWorkspaceId ?? '')} />
+    </Suspense>
+  );
+}
+
+function WorkspaceApp() {
   const {
     isAuthConfigured,
     isInitializing,
     isRecoveryMode,
     user,
     canViewModule,
+    authMe,
+    workspaceSyncStatus,
+    workspaceSyncError,
+    refreshWorkspaceProfile,
+    setActiveWorkspaceId,
+    activeWorkspaceId,
+    signOut,
   } = useAuth();
-  const [activeSection, setActiveSection] = useState<ActiveNavSection>(
-    getSectionFromHash
-  );
-  const [authRouteMode, setAuthRouteMode] = useState<AuthViewMode | null>(
-    getAuthModeFromHash
-  );
+  const [logoutError, setLogoutError] = useState('');
+  const waitingForProfile = isAuthConfigured && !!user && !authMe;
+  const [activeSection, setActiveSection] = useState<ActiveNavSection>(getSectionFromHash);
+  const [authRouteMode, setAuthRouteMode] = useState<AuthViewMode | null>(getAuthModeFromHash);
   const [inviteToken, setInviteToken] = useState<string>(getInviteTokenFromUrl);
   const [openAddCustomer, setOpenAddCustomer] = useState(false);
   const [openCreateProject, setOpenCreateProject] = useState(false);
@@ -124,21 +168,35 @@ export function App() {
     handleNavigate('finance');
   }, [handleNavigate]);
 
+  const chat = useCopilot(
+    !isInitializing &&
+      !waitingForProfile &&
+      !isRecoveryMode &&
+      !authRouteMode &&
+      (!isAuthConfigured || !!user) &&
+      (activeSection === 'copilot' ||
+        (activeSection === 'dashboard' && canViewModule('dashboard'))) &&
+      canViewModule('copilot'),
+    authMe?.permissions.copilot?.can_create ?? true
+  );
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeSection]);
+
   if (isAuthConfigured && isInitializing) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F5F7FB] text-[#101C35]">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#7C6CF2] text-base font-bold text-white shadow-md">
-          N
-        </div>
-        <div className="mt-4 flex items-center gap-2 text-sm font-medium text-[#8B91A8]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" aria-hidden="true" />
-          Restoring your NexFlow session...
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--canvas)] text-[var(--forest)]">
+        <Brand />
+        <div role="status" className="mt-4 flex items-center gap-2 text-sm font-medium">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--emerald)]" aria-hidden="true" />
+          Restoring your NexFlow session…
         </div>
       </div>
     );
   }
 
-  if (isRecoveryMode) {
+  if (isRecoveryMode || (isAuthConfigured && user && authRouteMode === 'reset-password')) {
     return (
       <AuthPage
         initialMode="reset-password"
@@ -169,25 +227,80 @@ export function App() {
     );
   }
 
+  if (waitingForProfile) {
+    const loading = workspaceSyncStatus === 'syncing' || workspaceSyncStatus === 'idle';
+    return (
+      <main className="grid min-h-svh place-items-center bg-[var(--canvas)] p-6 text-[var(--forest)]">
+        <div className="max-w-md space-y-5">
+          <Brand />
+          {loading ? (
+            <p role="status" className="flex items-center gap-2">
+              <Loader2 className="animate-spin" size={18} /> Checking workspace access…
+            </p>
+          ) : (
+            <>
+              <h1 className="text-2xl font-medium">Workspace unavailable</h1>
+              <p role="alert">
+                {logoutError ||
+                  workspaceSyncError ||
+                  'The workspace authentication endpoint is unavailable. Check the backend version and API URL.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-5 text-sm">
+                <button
+                  className="nf-button primary"
+                  onClick={() => void refreshWorkspaceProfile()}
+                >
+                  Retry
+                </button>
+                {activeWorkspaceId && (
+                  <button onClick={() => setActiveWorkspaceId('')}>
+                    Clear workspace selection
+                  </button>
+                )}
+                <button
+                  onClick={() =>
+                    void signOut().catch(() =>
+                      setLogoutError('Could not sign out. Check your connection and try again.')
+                    )
+                  }
+                >
+                  Sign out
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  if (activeSection === 'nexus') {
+    return <BusinessNexusPage onNavigate={handleNavigate} onAsk={(prompt) => {
+      chat.attachInsight(null);
+      chat.setInputValue(prompt);
+      handleNavigate('copilot');
+    }} />;
+  }
+
   const rbacKey = activeSection === 'customers' ? 'crm' : activeSection;
   if (!canViewModule(rbacKey)) {
     return (
       <DashboardLayout activeNav="dashboard" onNavigate={handleNavigate}>
-        <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-[#8B91A8]/20 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="mx-auto mt-12 max-w-lg rounded-lg border border-nf-muted/15 bg-white p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
             <ShieldAlert className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-[#101C35]">
+          <h2 className="mt-4 text-lg font-semibold text-nf-ink">
             Access restricted by workspace permissions
           </h2>
-          <p className="mt-2 text-sm text-[#8B91A8]">
-            Your current role does not have view access to this module. Contact a
-            workspace Owner or Admin if you need access.
+          <p className="mt-2 text-sm text-nf-muted">
+            Your current role does not have view access to this module. Contact a workspace Owner or
+            Admin if you need access.
           </p>
           <button
             type="button"
             onClick={() => handleNavigate('dashboard')}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+            className="mt-5 inline-flex items-center justify-center rounded-lg bg-nf-action px-4 py-2 text-xs font-semibold text-white hover:bg-nf-active"
           >
             Return to Dashboard
           </button>
@@ -247,15 +360,25 @@ export function App() {
   }
 
   if (effectiveSection === 'pulse') {
-    return <BusinessPulsePage onNavigate={handleNavigate} />;
+    return (
+      <BusinessPulsePage
+        onNavigate={handleNavigate}
+        onInspect={chat.attachInsight}
+        initialAlert={chat.linked?.alert.id}
+      />
+    );
   }
 
   if (effectiveSection === 'copilot') {
-    return <CopilotPage onNavigate={handleNavigate} />;
+    return <CopilotPage chat={chat} onNavigate={handleNavigate} />;
   }
 
   if (effectiveSection === 'automation') {
-    return <WorkflowAutomationPage onNavigate={handleNavigate} />;
+    return <WorkflowAutomationPage onNavigate={handleNavigate} onAsk={(prompt) => {
+      chat.attachInsight(null);
+      chat.setInputValue(prompt);
+      handleNavigate('copilot');
+    }} />;
   }
 
   if (effectiveSection === 'team') {
@@ -264,6 +387,7 @@ export function App() {
 
   return (
     <DashboardPage
+      chat={chat}
       onNavigate={handleNavigate}
       onQuickAddCustomer={handleQuickAddCustomer}
       onQuickCreateProject={handleQuickCreateProject}

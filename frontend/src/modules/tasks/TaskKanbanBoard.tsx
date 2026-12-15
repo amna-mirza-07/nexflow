@@ -70,7 +70,7 @@ export function TaskKanbanBoard({
         {TASK_STATUSES.map((status) => (
           <div
             key={status}
-            className="h-96 animate-pulse rounded-xl border border-[#8B91A8]/20 bg-white p-3"
+            className="h-96 animate-pulse rounded-lg border border-nf-muted/15 bg-white p-3"
           />
         ))}
       </div>
@@ -95,22 +95,22 @@ export function TaskKanbanBoard({
                 }
               }}
               onDrop={(e) => handleDrop(e, columnStatus)}
-              className={`flex min-h-[440px] flex-col rounded-xl border border-t-4 bg-[#F5F7FB]/80 transition-colors ${
+              className={`flex min-h-[440px] flex-col rounded-lg border border-t-4 bg-nf-canvas/80 transition-colors ${
                 TASK_COLUMN_ACCENT[columnStatus]
               } ${
                 isDropTarget
-                  ? 'border-[#2563EB] bg-[#2563EB]/5 ring-2 ring-[#2563EB]/20'
-                  : 'border-[#8B91A8]/20'
+                  ? 'border-nf-action bg-nf-action/5 ring-2 ring-nf-action/20'
+                  : 'border-nf-muted/15'
               }`}
             >
               {/* Column Header */}
-              <div className="flex items-center justify-between gap-2 rounded-t-lg border-b border-[#8B91A8]/15 bg-white/95 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2 rounded-t-lg border-b border-nf-muted/15 bg-white/95 px-3.5 py-3">
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TASK_STATUS_BADGE[columnStatus]}`}
                 >
                   {columnStatus}
                 </span>
-                <span className="rounded-full bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-semibold text-[#101C35] tabular-nums">
+                <span className="rounded-full bg-nf-canvas px-2 py-0.5 text-[11px] font-semibold text-nf-ink tabular-nums">
                   {columnTasks.length}
                 </span>
               </div>
@@ -118,7 +118,7 @@ export function TaskKanbanBoard({
               {/* Task Cards */}
               <div className="flex-1 space-y-2.5 p-2.5">
                 {columnTasks.length === 0 ? (
-                  <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-[#8B91A8]/25 bg-white/50 px-3 text-center text-[11px] text-[#8B91A8]">
+                  <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-nf-muted/25 bg-white/50 px-3 text-center text-[11px] text-nf-muted">
                     Drop a task here or create one in {columnStatus}
                   </div>
                 ) : (
@@ -144,23 +144,23 @@ export function TaskKanbanBoard({
                             onSelectTask(task);
                           }
                         }}
-                        className={`group cursor-pointer rounded-xl border border-[#8B91A8]/20 bg-white p-3.5 shadow-xs transition-all hover:border-[#2563EB]/40 hover:shadow-sm ${
+                        className={`group cursor-pointer rounded-lg border border-nf-muted/15 bg-white p-3.5 transition-all hover:border-nf-action/40 hover:shadow-sm ${
                           isDragging ? 'opacity-50' : ''
                         } ${isUpdating ? 'pointer-events-none opacity-60' : ''}`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-sm font-semibold leading-snug text-[#101C35] group-hover:text-[#2563EB]">
+                          <h3 className="text-sm font-semibold leading-snug text-nf-ink group-hover:text-nf-action">
                             {task.title}
                           </h3>
                           <GripVertical
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#8B91A8]/50 group-hover:text-[#8B91A8]"
+                            className="mt-0.5 h-4 w-4 shrink-0 text-nf-muted/50 group-hover:text-nf-muted"
                             aria-hidden="true"
                           />
                         </div>
 
                         {task.project_name && (
-                          <p className="mt-2 inline-flex max-w-full items-center gap-1 truncate rounded-md bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-medium text-[#101C35]">
-                            <FolderKanban className="h-3 w-3 shrink-0 text-[#2563EB]" />
+                          <p className="mt-2 inline-flex max-w-full items-center gap-1 truncate rounded-md bg-nf-canvas px-2 py-0.5 text-[11px] font-medium text-nf-ink">
+                            <FolderKanban className="h-3 w-3 shrink-0 text-nf-action" />
                             <span className="truncate">{task.project_name}</span>
                           </p>
                         )}
@@ -177,7 +177,7 @@ export function TaskKanbanBoard({
                               className={`inline-flex items-center gap-1 text-[11px] font-medium ${
                                 task.is_overdue
                                   ? 'text-rose-600'
-                                  : 'text-[#8B91A8]'
+                                  : 'text-nf-muted'
                               }`}
                             >
                               {task.is_overdue ? (
@@ -192,7 +192,7 @@ export function TaskKanbanBoard({
 
                         {/* Accessible non-drag status switcher */}
                         <div
-                          className="mt-3 border-t border-[#8B91A8]/15 pt-2.5"
+                          className="mt-3 border-t border-nf-muted/15 pt-2.5"
                           onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => e.stopPropagation()}
                         >
@@ -207,7 +207,7 @@ export function TaskKanbanBoard({
                             onChange={(e) =>
                               onMoveStatus(task, e.target.value as TaskStatus)
                             }
-                            className="w-full rounded-lg border border-[#8B91A8]/25 bg-[#F5F7FB]/60 px-2 py-1 text-[11px] font-medium text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                            className="w-full rounded-lg border border-nf-muted/25 bg-nf-canvas/60 px-2 py-1 text-[11px] font-medium text-nf-ink focus:border-nf-action focus:outline-none"
                           >
                             {TASK_STATUSES.map((s) => (
                               <option key={s} value={s}>

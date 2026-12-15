@@ -1,193 +1,180 @@
 import { useState } from 'react';
-import { AlertCircle, Play, ShieldCheck, X } from 'lucide-react';
-import type { AutomationWorkflow } from '../../types/api';
+import { Dialog } from '../../components/Dialog';
+import { Steps } from './RuleMap';
+import { object, payloadScoped, titleFor, type Workflow, type Run } from './studio';
 
-interface ManualRunModalProps {
-  workflow: AutomationWorkflow | null;
-  onClose: () => void;
-  onExecute: (
-    workflowId: string,
-    payload: Record<string, unknown>,
-    confirmed: boolean
-  ) => Promise<void>;
-}
-
-function defaultPayloadForTrigger(triggerEvent: string): string {
-  switch (triggerEvent) {
-    case 'customer.created':
-      return JSON.stringify(
-        {
-          customer_id: '',
-          customer: { full_name: 'Test Customer', status: 'Active' },
-        },
-        null,
-        2
-      );
-    case 'lead.created':
-    case 'lead.status_changed':
-      return JSON.stringify(
-        {
-          customer_id: '',
-          lead: {
-            title: 'Sample Deal',
-            contact_name: 'Primary Contact',
-            status: 'Won',
-            estimated_value: 6000,
-          },
-        },
-        null,
-        2
-      );
-    case 'project.created':
-    case 'project.status_changed':
-      return JSON.stringify(
-        {
-          customer_id: '',
-          project: { name: 'Website Launch', status: 'Completed', priority: 'High' },
-        },
-        null,
-        2
-      );
-    case 'invoice.created':
-    case 'invoice.payment_status_changed':
-      return JSON.stringify(
-        {
-          customer_id: '',
-          invoice: { invoice_number: 'INV-1001', status: 'Overdue' },
-        },
-        null,
-        2
-      );
-    default:
-      return JSON.stringify({ note: 'Manual workflow execution' }, null, 2);
-  }
-}
-
+export type Command =
+  'run' | 'enable' | 'disable' | 'duplicate' | 'delete' | 'due' | 'approve' | 'retry';
+const labels: Record<Command, [string, string]> = {
+  run: ['Run manually', 'Run workflow'],
+  enable: ['Activate workflow', 'Activate'],
+  disable: ['Deactivate workflow', 'Deactivate'],
+  duplicate: ['Duplicate workflow', 'Create draft copy'],
+  delete: ['Delete workflow', 'Delete workflow'],
+  due: ['Check due follow-ups', 'Check and run'],
+  approve: ['Approve execution', 'Approve and run'],
+  retry: ['Retry failed execution', 'Retry execution'],
+};
 export function ManualRunModal({
-  workflow,
+  w,
+  ws,
+  command,
+  run,
+  all,
   onClose,
-  onExecute,
-}: ManualRunModalProps) {
-  const [payloadText, setPayloadText] = useState(() =>
-    workflow ? defaultPayloadForTrigger(workflow.trigger_event) : '{}'
-  );
-  const [confirmed, setConfirmed] = useState(true);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!workflow) return null;
-
-  const handleRun = async () => {
-    setError(null);
-    let parsed: Record<string, unknown> = {};
+  perform,
+}: {
+  w?: Workflow;
+  ws: string;
+  command: Command;
+  run?: Run;
+  all: Workflow[];
+  onClose: () => void;
+  perform: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [text, set] = useState('{}'),
+    [review, show] = useState(command !== 'run'),
+    [busy, wait] = useState(false),
+    [error, fail] = useState('');
+  const [heading, button] = labels[command];
+  const batch = command === 'due';
+  const selected = batch
+    ? all.filter((x) => x.trigger_event === 'follow_up.due' && x.status === 'Active')
+    : w
+      ? [w]
+      : [];
+  async function submit() {
+    if (busy) return;
+    let input: unknown;
     try {
-      const candidate = JSON.parse(payloadText || '{}');
-      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
-        setError('Payload must be a JSON object.');
-        return;
-      }
-      parsed = candidate as Record<string, unknown>;
+      input = JSON.parse(text);
     } catch {
-      setError('Trigger payload must be valid JSON.');
+      fail('Enter valid JSON.');
       return;
     }
-
-    setRunning(true);
+    if (!object(input) || !payloadScoped(input, ws)) {
+      fail('Enter a JSON object for this workspace only.');
+      return;
+    }
+    fail('');
+    if (!review) {
+      show(true);
+      return;
+    }
+    wait(true);
     try {
-      await onExecute(workflow.id, parsed, confirmed);
-      onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Manual workflow execution failed.'
+      await perform(input);
+    } catch (e) {
+      fail(
+        e instanceof Error
+          ? e.message
+          : 'Could not verify the result. Refresh history before trying again.'
       );
     } finally {
-      setRunning(false);
+      wait(false);
     }
-  };
-
+  }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/55 p-4 backdrop-blur-[1px]">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <div>
-            <h3 className="text-base font-semibold text-[#101C35]">
-              Run Workflow Manually
-            </h3>
-            <p className="text-xs text-[#64748B]">{workflow.name}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-slate-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="space-y-4 p-5">
-          {error && (
-            <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#101C35]">
-              Trigger Context Payload (JSON)
+    <Dialog title={heading} variant="ws-dialog" onClose={() => !busy && onClose()}>
+      {!batch && <h3>{w?.name}</h3>}
+      {command === 'run' && (
+        <>
+          <p>
+            This is a real run, including for draft or inactive workflows. Manual runs bypass event
+            status filters. Use Test conditions for a local check.
+          </p>
+          {!review ? (
+            <label>
+              Event data (JSON)
+              <textarea data-initial rows={7} value={text} onChange={(e) => set(e.target.value)} />
+              <small>
+                Use current workspace IDs only. Never include credentials. The event is stored in
+                execution history.
+              </small>
             </label>
-            <textarea
-              rows={8}
-              value={payloadText}
-              onChange={(e) => setPayloadText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-[#F5F7FB] p-3 font-mono text-xs text-[#101C35] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-            />
-            <p className="mt-1 text-[11px] text-[#64748B]">
-              Provide valid workspace UUIDs (`customer_id`, `project_id`, etc.) when
-              actions create or update linked records.
+          ) : (
+            <pre>{text}</pre>
+          )}
+        </>
+      )}
+      {review && (
+        <>
+          {command === 'delete' ? (
+            <p className="ws-warning">
+              This permanently removes the rule and its entire execution history. Existing business
+              records remain.
             </p>
-          </div>
-
-          {workflow.requires_confirmation && (
-            <label className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-amber-300 text-[#2563EB]"
-              />
-              <div>
-                <span className="inline-flex items-center gap-1 font-semibold">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Confirm consequential actions immediately
-                </span>
-                <p className="mt-0.5 text-[11px]">
-                  Uncheck to queue this run in Pending Confirmation for approval.
+          ) : command === 'duplicate' ? (
+            <p>Create a separate draft with the same rules and actions.</p>
+          ) : command === 'disable' ? (
+            <p>
+              Stop new event dispatch. Existing pending runs and manual execution remain available.
+            </p>
+          ) : (
+            <>
+              {batch && (
+                <p className="ws-warning">
+                  This checks pending CRM reminders due today or earlier across the workspace. Every
+                  matching active rule can run. New or changed rules may also apply.
                 </p>
-              </div>
-            </label>
+              )}
+              {command === 'retry' && (
+                <p className="ws-warning">
+                  This runs the current rule again with the original payload and approves its
+                  actions immediately. Earlier steps may have succeeded. Check for duplicates before
+                  retrying.
+                </p>
+              )}
+              {command === 'approve' && (
+                <p className="ws-warning">
+                  The original {run?.branch_taken} branch will execute with the current saved
+                  actions. The conditions are not evaluated again.
+                </p>
+              )}
+              {selected.map((rule) => (
+                <div key={rule.id} className="ws-confirm">
+                  <h4>{batch ? rule.name : titleFor[rule.trigger_event]}</h4>
+                  {command !== 'approve' && command !== 'retry' && (
+                    <p>
+                      {rule.requires_confirmation
+                        ? 'Matching actions wait for approval.'
+                        : 'Matching actions can immediately change business records.'}
+                    </p>
+                  )}
+                  {(['THEN', 'ELSE'] as const).map((branch) => {
+                    const list = branch === 'THEN' ? rule.actions : rule.else_actions;
+                    return list.length &&
+                      (command !== 'approve' || branch === run?.branch_taken) ? (
+                      <div key={branch}>
+                        <small>{branch}</small>
+                        <Steps list={list} />
+                      </div>
+                    ) : null;
+                  })}
+                </div>
+              ))}
+            </>
           )}
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
-          >
-            Cancel
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <footer>
+        <button className="nf-button" disabled={busy} onClick={onClose}>
+          Cancel
+        </button>
+        {review && command === 'run' && (
+          <button disabled={busy} className="ws-link" onClick={() => show(false)}>
+            Edit data
           </button>
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => void handleRun()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {running ? 'Running...' : 'Execute Now'}
-          </button>
-        </div>
-      </div>
-    </div>
+        )}
+        <button
+          disabled={busy}
+          className={'nf-button primary ' + (command === 'delete' ? 'ws-delete' : '')}
+          onClick={submit}
+        >
+          {busy ? 'Waiting…' : review ? button : 'Review run'}
+        </button>
+      </footer>
+    </Dialog>
   );
 }

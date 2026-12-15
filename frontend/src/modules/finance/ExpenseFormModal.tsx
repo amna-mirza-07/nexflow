@@ -111,21 +111,21 @@ export function ExpenseFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C35]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nf-ink/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="expense-modal-title"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#8B91A8]/20 bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#8B91A8]/15 pb-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-nf-muted/15 bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-nf-muted/15 pb-4">
           <div>
             <h2
               id="expense-modal-title"
-              className="text-base font-semibold text-[#101C35]"
+              className="text-base font-semibold text-nf-ink"
             >
               {initialExpense ? 'Edit Expense' : 'Record Expense'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#8B91A8]">
+            <p className="mt-0.5 text-xs text-nf-muted">
               Track business spending and keep monthly net profit accurate
             </p>
           </div>
@@ -133,7 +133,7 @@ export function ExpenseFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+            className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -151,7 +151,7 @@ export function ExpenseFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Description <span className="text-rose-500">*</span>
               </label>
               <input
@@ -160,18 +160,18 @@ export function ExpenseFormModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="e.g. Cloud infrastructure hosting"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -182,7 +182,7 @@ export function ExpenseFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Amount (USD) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -193,12 +193,12 @@ export function ExpenseFormModal({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] tabular-nums focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink tabular-nums focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Expense Date <span className="text-rose-500">*</span>
               </label>
               <input
@@ -206,12 +206,12 @@ export function ExpenseFormModal({
                 required
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Payment Method
               </label>
               <select
@@ -219,7 +219,7 @@ export function ExpenseFormModal({
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -230,13 +230,13 @@ export function ExpenseFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Project (Optional)
               </label>
               <select
                 value={projectId}
                 onChange={(e) => handleProjectChange(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">No linked project</option>
                 {projects.map((p) => (
@@ -248,13 +248,13 @@ export function ExpenseFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Customer (Optional)
               </label>
               <select
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 bg-white px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 bg-white px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               >
                 <option value="">No linked customer</option>
                 {customers.map((c) => (
@@ -267,7 +267,7 @@ export function ExpenseFormModal({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#101C35]">
+              <label className="block text-xs font-medium text-nf-ink">
                 Notes
               </label>
               <textarea
@@ -275,24 +275,24 @@ export function ExpenseFormModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Vendor info, receipt reference, or context..."
-                className="mt-1.5 w-full rounded-lg border border-[#8B91A8]/30 px-3 py-2 text-sm text-[#101C35] focus:border-[#2563EB] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-nf-muted/30 px-3 py-2 text-sm text-nf-ink focus:border-nf-action focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#8B91A8]/15 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-nf-muted/15 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-lg border border-[#8B91A8]/30 px-4 py-2 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+              className="rounded-lg border border-nf-muted/30 px-4 py-2 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="rounded-lg bg-nf-action px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-nf-active disabled:opacity-60"
             >
               {isSaving
                 ? 'Saving...'

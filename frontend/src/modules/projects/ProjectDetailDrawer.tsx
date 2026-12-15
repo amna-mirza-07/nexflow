@@ -152,19 +152,19 @@ export function ProjectDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#101C35]/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-nf-ink/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-detail-title"
     >
       <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#8B91A8]/20 px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-nf-muted/15 px-6 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="project-detail-title"
-                className="text-lg font-semibold text-[#101C35]"
+                className="text-lg font-semibold text-nf-ink"
               >
                 {project?.name ?? 'Project Details'}
               </h2>
@@ -176,7 +176,7 @@ export function ProjectDetailDrawer({
               )}
             </div>
             {customer && (
-              <p className="mt-0.5 text-xs text-[#8B91A8]">
+              <p className="mt-0.5 text-xs text-nf-muted">
                 {customer.full_name}
                 {customer.company_name ? ` • ${customer.company_name}` : ''}
               </p>
@@ -191,7 +191,7 @@ export function ProjectDetailDrawer({
                   onClose();
                   onEdit(project);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B91A8]/30 px-3 py-1.5 text-xs font-medium text-[#101C35] hover:bg-[#F5F7FB]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-nf-muted/30 px-3 py-1.5 text-xs font-medium text-nf-ink hover:bg-nf-canvas"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit Project
@@ -201,7 +201,7 @@ export function ProjectDetailDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close project details"
-              className="rounded-lg p-1.5 text-[#8B91A8] hover:bg-[#F5F7FB] hover:text-[#101C35]"
+              className="rounded-lg p-1.5 text-nf-muted hover:bg-nf-canvas hover:text-nf-ink"
             >
               <X className="h-5 w-5" />
             </button>
@@ -212,20 +212,20 @@ export function ProjectDetailDrawer({
         <div className="flex-1 space-y-6 overflow-y-auto p-6">
           {isLoading ? (
             <div className="space-y-4">
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-28 animate-pulse rounded-xl bg-[#F5F7FB]" />
-              <div className="h-36 animate-pulse rounded-xl bg-[#F5F7FB]" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-28 animate-pulse rounded-lg bg-nf-canvas" />
+              <div className="h-36 animate-pulse rounded-lg bg-nf-canvas" />
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               {error}
             </div>
           ) : project && detail ? (
             <>
               {/* Overview Strip */}
-              <div className="grid grid-cols-1 gap-4 rounded-xl bg-[#F5F7FB] p-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 rounded-lg bg-nf-canvas p-4 sm:grid-cols-3">
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Status
                   </p>
                   <select
@@ -246,7 +246,7 @@ export function ProjectDetailDrawer({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Priority
                   </p>
                   <span
@@ -257,11 +257,11 @@ export function ProjectDetailDrawer({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-medium text-[#8B91A8]">
+                  <p className="text-[11px] font-medium text-nf-muted">
                     Budget
                   </p>
-                  <p className="mt-1 flex items-center gap-1 text-base font-semibold text-[#101C35] tabular-nums">
-                    <DollarSign className="h-4 w-4 text-[#8B91A8]" />
+                  <p className="mt-1 flex items-center gap-1 text-base font-semibold text-nf-ink tabular-nums">
+                    <DollarSign className="h-4 w-4 text-nf-muted" />
                     {project.budget !== null
                       ? formatCurrency(project.budget)
                       : 'Not set'}
@@ -270,16 +270,16 @@ export function ProjectDetailDrawer({
               </div>
 
               {/* Timeline & Progress */}
-              <section className="space-y-3 rounded-xl border border-[#8B91A8]/20 p-4">
+              <section className="space-y-3 rounded-lg border border-nf-muted/15 p-4">
                 <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                  <div className="flex items-center gap-2 text-[#101C35]">
-                    <Calendar className="h-4 w-4 text-[#8B91A8]" />
+                  <div className="flex items-center gap-2 text-nf-ink">
+                    <Calendar className="h-4 w-4 text-nf-muted" />
                     <span>Start Date: {formatShortDate(project.start_date)}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#101C35]">
+                  <div className="flex items-center gap-2 text-nf-ink">
                     <Calendar
                       className={`h-4 w-4 ${
-                        project.is_delayed ? 'text-rose-600' : 'text-[#2563EB]'
+                        project.is_delayed ? 'text-rose-600' : 'text-nf-action'
                       }`}
                     />
                     <span>Deadline: {formatShortDate(project.deadline)}</span>
@@ -288,22 +288,22 @@ export function ProjectDetailDrawer({
 
                 <div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#101C35]">
+                    <span className="font-medium text-nf-ink">
                       Completion Progress
                       {detail.task_summary.progress_source === 'tasks' && (
-                        <span className="ml-1.5 font-normal text-[#8B91A8]">
+                        <span className="ml-1.5 font-normal text-nf-muted">
                           ({detail.task_summary.completed_tasks}/
                           {detail.task_summary.total_tasks} tasks completed)
                         </span>
                       )}
                     </span>
-                    <span className="font-semibold text-[#101C35] tabular-nums">
+                    <span className="font-semibold text-nf-ink tabular-nums">
                       {project.progress_percentage}%
                     </span>
                   </div>
-                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#F5F7FB]">
+                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-nf-canvas">
                     <div
-                      className="h-full rounded-full bg-[#2563EB] transition-all"
+                      className="h-full rounded-full bg-nf-action transition-all"
                       style={{ width: `${project.progress_percentage}%` }}
                     />
                   </div>
@@ -313,47 +313,47 @@ export function ProjectDetailDrawer({
               {/* Description & Notes */}
               <section className="space-y-3">
                 <div>
-                  <h3 className="text-xs font-semibold text-[#101C35]">
+                  <h3 className="text-xs font-semibold text-nf-ink">
                     Description
                   </h3>
-                  <p className="mt-1 rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/50 p-3 text-xs leading-relaxed text-[#101C35]">
+                  <p className="mt-1 rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs leading-relaxed text-nf-ink">
                     {project.description || 'No description provided yet.'}
                   </p>
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold text-[#101C35]">
+                  <h3 className="text-xs font-semibold text-nf-ink">
                     Project Notes
                   </h3>
-                  <p className="mt-1 rounded-lg border border-[#8B91A8]/15 bg-[#F5F7FB]/50 p-3 text-xs leading-relaxed text-[#101C35]">
+                  <p className="mt-1 rounded-lg border border-nf-muted/15 bg-nf-canvas/50 p-3 text-xs leading-relaxed text-nf-ink">
                     {project.notes || 'No notes recorded yet.'}
                   </p>
                 </div>
               </section>
 
               {/* Customer & Opportunity Links */}
-              <section className="rounded-xl border border-[#8B91A8]/20 p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#8B91A8]">
+              <section className="rounded-lg border border-nf-muted/15 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-nf-muted">
                   Customer &amp; Sales Origin
                 </h3>
                 {customer && (
                   <div className="mt-2.5 space-y-1.5 text-xs">
-                    <p className="text-sm font-semibold text-[#101C35]">
+                    <p className="text-sm font-semibold text-nf-ink">
                       {customer.full_name}
                     </p>
                     {customer.company_name && (
-                      <p className="flex items-center gap-1.5 text-[#8B91A8]">
+                      <p className="flex items-center gap-1.5 text-nf-muted">
                         <Building2 className="h-3.5 w-3.5" />
                         {customer.company_name}
                       </p>
                     )}
-                    <div className="flex flex-wrap gap-4 pt-1 text-[#101C35]">
+                    <div className="flex flex-wrap gap-4 pt-1 text-nf-ink">
                       <span className="inline-flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 text-[#8B91A8]" />
+                        <Mail className="h-3.5 w-3.5 text-nf-muted" />
                         {customer.email || '—'}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-[#8B91A8]" />
+                        <Phone className="h-3.5 w-3.5 text-nf-muted" />
                         {customer.phone || '—'}
                       </span>
                     </div>
@@ -377,11 +377,11 @@ export function ProjectDetailDrawer({
               <section>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <CheckSquare className="h-4 w-4 text-[#2563EB]" />
-                    <h3 className="text-sm font-semibold text-[#101C35]">
+                    <CheckSquare className="h-4 w-4 text-nf-action" />
+                    <h3 className="text-sm font-semibold text-nf-ink">
                       Associated Tasks ({detail.task_summary.total_tasks})
                     </h3>
-                    <span className="rounded-full bg-[#F5F7FB] px-2.5 py-0.5 text-[11px] font-medium text-[#8B91A8]">
+                    <span className="rounded-full bg-nf-canvas px-2.5 py-0.5 text-[11px] font-medium text-nf-muted">
                       {detail.task_summary.progress_source === 'tasks'
                         ? 'Auto-calculated'
                         : 'Manual progress'}
@@ -390,7 +390,7 @@ export function ProjectDetailDrawer({
                   <button
                     type="button"
                     onClick={() => setTaskModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-nf-action px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-nf-active"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Task
@@ -398,7 +398,7 @@ export function ProjectDetailDrawer({
                 </div>
 
                 {detail.tasks.length === 0 ? (
-                  <div className="mt-2.5 rounded-xl border border-dashed border-[#8B91A8]/30 bg-[#F5F7FB]/50 p-4 text-xs text-[#8B91A8]">
+                  <div className="mt-2.5 rounded-lg border border-dashed border-nf-muted/30 bg-nf-canvas/50 p-4 text-xs text-nf-muted">
                     <p>
                       No tasks are linked to this project yet. Adding tasks will
                       automatically calculate project progress from task
@@ -407,7 +407,7 @@ export function ProjectDetailDrawer({
                     <button
                       type="button"
                       onClick={() => setTaskModalOpen(true)}
-                      className="mt-2.5 inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline"
+                      className="mt-2.5 inline-flex items-center gap-1 font-medium text-nf-action hover:underline"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Create First Task
@@ -431,10 +431,10 @@ export function ProjectDetailDrawer({
                       return (
                         <li
                           key={task.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#8B91A8]/20 px-3 py-2.5 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-nf-muted/15 px-3 py-2.5 text-xs"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium text-[#101C35]">
+                            <p className="truncate font-medium text-nf-ink">
                               {task.title}
                             </p>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
@@ -448,7 +448,7 @@ export function ProjectDetailDrawer({
                                   className={
                                     isOverdue
                                       ? 'font-medium text-rose-600'
-                                      : 'text-[#8B91A8]'
+                                      : 'text-nf-muted'
                                   }
                                 >
                                   Due {formatShortDate(task.due_date)}
@@ -482,14 +482,14 @@ export function ProjectDetailDrawer({
               </section>
 
               {/* Team Assignments */}
-              <section className="rounded-xl border border-[#8B91A8]/20 p-4">
+              <section className="rounded-lg border border-nf-muted/15 p-4">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#7C6CF2]" />
-                  <h3 className="text-xs font-semibold text-[#101C35]">
+                  <Users className="h-4 w-4 text-nf-teal" />
+                  <h3 className="text-xs font-semibold text-nf-ink">
                     Team Assignments
                   </h3>
                 </div>
-                <p className="mt-2 text-xs text-[#8B91A8]">
+                <p className="mt-2 text-xs text-nf-muted">
                   Team member assignments will appear here once Team Management
                   is enabled.
                 </p>
@@ -497,11 +497,11 @@ export function ProjectDetailDrawer({
 
               {/* Activity History */}
               <section>
-                <h3 className="text-sm font-semibold text-[#101C35]">
+                <h3 className="text-sm font-semibold text-nf-ink">
                   Customer Activity History ({detail.activities.length})
                 </h3>
                 {detail.activities.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#8B91A8]">
+                  <p className="mt-2 text-xs text-nf-muted">
                     No recent interactions recorded for this customer yet.
                   </p>
                 ) : (
@@ -509,16 +509,16 @@ export function ProjectDetailDrawer({
                     {detail.activities.map((item) => (
                       <li
                         key={item.id}
-                        className="rounded-lg border border-[#8B91A8]/20 p-3 text-xs"
+                        className="rounded-lg border border-nf-muted/15 p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-[#101C35]">
-                            <span className="mr-2 rounded bg-[#7C6CF2]/12 px-2 py-0.5 text-[11px] font-medium text-[#7C6CF2]">
+                          <span className="font-medium text-nf-ink">
+                            <span className="mr-2 rounded bg-nf-teal/12 px-2 py-0.5 text-[11px] font-medium text-nf-teal">
                               {item.interaction_type}
                             </span>
                             {item.summary}
                           </span>
-                          <span className="shrink-0 text-[11px] text-[#8B91A8]">
+                          <span className="shrink-0 text-[11px] text-nf-muted">
                             {formatActivityTimestamp(item.occurred_at)}
                           </span>
                         </div>
